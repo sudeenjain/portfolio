@@ -189,3 +189,179 @@ html.lp-scrolling *:not(#navbar):not(#navbar *):not(.pj-modal):not(.pj-modal *) 
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
+
+
+/* ==========================================================================
+   MOBILE APP LAYER  (works with js/mobile.js)
+   Swipe rails + "View all", bottom dock, hero polish, skills marquee, compact about/resume.
+   Everything is scoped to phones; desktop styles are untouched.
+   ========================================================================== */
+@keyframes mUp { from { opacity: 0; transform: translateY(22px) } to { opacity: 1; transform: none } }
+@keyframes mFloat { to { transform: translate(8vw, 6vw) scale(1.15) } }
+@keyframes mSpin { to { transform: rotate(1turn) } }
+@keyframes mScroll { to { transform: translateX(-50%) } }
+
+@media (max-width: 820px) {
+    body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+    #scrollTopBtn, #scroll-indicator { display: none !important; }
+    #sj-chat-button { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+    main > section:not(#home) { padding-block: 2.4rem !important; }
+    main h2 { font-size: clamp(1.5rem, 6.4vw, 1.9rem); }
+    .section-subtitle { font-size: .92rem !important; line-height: 1.5; }
+
+    /* scroll progress line */
+    .m-top { position: fixed; inset: 0 0 auto; height: 3px; z-index: 1100; pointer-events: none; }
+    .m-top i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+    /* bottom dock with a sliding pill */
+    .m-dock { --w: min(64px, calc((100vw - 40px) / 5)); position: fixed; top: auto; right: auto; width: auto; height: auto; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 900; display: flex; padding: 6px; border-radius: 22px; background: rgba(10, 14, 28, .92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(0, 240, 255, .2); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); transition: translate .4s cubic-bezier(.2, .8, .2, 1); }
+    html.lp-menu-open .m-dock, html.pj-modal-open .m-dock { translate: -50% 170%; }
+    .m-dock a { position: relative; z-index: 1; width: var(--w); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; font-size: .62rem; letter-spacing: .02em; color: var(--text-muted); text-decoration: none; transition: color .3s, scale .15s; }
+    .m-dock a i { font-size: 1.05rem; transition: transform .35s cubic-bezier(.2, .9, .3, 1.4), color .3s; }
+    .m-dock a.on { color: #fff; }
+    .m-dock a.on i { transform: translateY(-2px) scale(1.12); color: var(--primary); }
+    .m-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: var(--w); border-radius: 16px; translate: calc(var(--w) * var(--i, 0)) 0; background: linear-gradient(135deg, rgba(0, 240, 255, .2), rgba(139, 92, 246, .28)); box-shadow: 0 0 18px rgba(0, 240, 255, .18); transition: translate .45s cubic-bezier(.2, .9, .3, 1.2); }
+
+    /* hero: aurora glow, spinning-ring avatar, staggered entrance */
+    #home { position: relative; overflow: hidden; }
+    #home::before, #home::after { content: ""; position: absolute; width: 72vw; height: 72vw; border-radius: 50%; filter: blur(64px); opacity: .28; pointer-events: none; animation: mFloat 14s ease-in-out infinite alternate; }
+    #home::before { background: var(--primary); top: -8vw; left: -28vw; }
+    #home::after { background: var(--secondary); bottom: 8vw; right: -30vw; animation-delay: -7s; }
+    .hero-wrapper { position: relative; z-index: 1; min-height: 100svh; padding: 4.5rem 0 7rem; display: flex; align-items: center; }
+    .hero-content { width: 100%; }
+    .hero-content > * { animation: mUp .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * .09s); }
+    .m-avatar { position: relative; width: 104px; height: 104px; margin: 0 auto 1.1rem; border-radius: 50%; padding: 3px; }
+    .m-avatar::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--primary), var(--secondary), var(--accent), var(--primary)); animation: mSpin 6s linear infinite; }
+    .m-avatar::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 1px dashed rgba(0, 240, 255, .35); animation: mSpin 18s linear infinite reverse; }
+    .m-avatar img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 3px solid var(--bg-dark); }
+
+    /* about: short by default, "Read more" for the rest */
+    #about .grid { display: grid; grid-template-columns: 1fr !important; gap: 1.2rem; }
+    #about .profile-img { width: 132px !important; height: 132px !important; object-fit: cover; border-radius: 50%; }
+    #about .about-card:not(.m-open) p:nth-of-type(n+2) { display: none; }
+    .m-readmore { display: inline-flex; align-items: center; gap: .4rem; margin: .2rem 0 1rem; padding: .5rem 1rem; border-radius: 999px; border: 1px solid rgba(0, 240, 255, .3); background: rgba(0, 240, 255, .06); color: var(--primary); font: 600 .82rem Outfit, sans-serif; }
+    .m-readmore i { transition: transform .3s; }
+    .m-open .m-readmore i { transform: rotate(180deg); }
+    #about .about-tags { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: .5rem; scrollbar-width: none; }
+    #about .about-tags span { flex: none; }
+    #about .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 1.2rem; }
+    #about .stat-card { padding: 14px 8px; }
+
+    /* skills: two marquee rows moving in opposite directions */
+    #skills .skills-container { display: block; overflow: hidden; padding: 4px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+    .m-track { display: flex; gap: 10px; width: max-content; margin-bottom: 10px; animation: mScroll 26s linear infinite; }
+    .m-track.rev { animation-direction: reverse; animation-duration: 32s; }
+    .m-track .skill-badge { flex: none; white-space: nowrap; }
+
+    /* swipe rails: certificates, badges, internships, projects */
+    :is(#certBentoGrid, #badges .bento-badges-matrix, #internships .internships-timeline, #projects .pj-grid) { display: flex !important; position: relative; gap: 14px; width: 100vw; margin: 0 calc(50% - 50vw) !important; padding: 8px 11vw 14px !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-behavior: auto !important; }
+    :is(#certBentoGrid, #badges .bento-badges-matrix, #internships .internships-timeline, #projects .pj-grid)::-webkit-scrollbar { display: none; }
+    #internships .internships-timeline::before { display: none; }
+    :is(#certBentoGrid, #badges .bento-badges-matrix, #internships .internships-timeline, #projects .pj-grid) > * { flex: 0 0 78vw !important; max-width: 78vw; margin: 0 !important; min-height: 0 !important; grid-column: auto !important; scroll-snap-align: center; opacity: .55; scale: .96; transition: opacity .25s, scale .25s; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    :is(#certBentoGrid, #badges .bento-badges-matrix, #internships .internships-timeline, #projects .pj-grid) > .is-active { opacity: 1; scale: 1; }
+    :is(#certBentoGrid, #badges .bento-badges-matrix, #internships .internships-timeline, #projects .pj-grid) > .m-extra { display: none !important; }
+    #internships .internship-card { display: flex; flex-direction: column; }
+    .pj-card > p, .bento-badge-desc, .internship-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .pj-card .pj-result { display: none; }
+    .pj-card .project-tech { max-height: 62px; overflow: hidden; }
+
+    .m-bar { position: relative; height: 3px; margin: 0 11vw 16px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+    .m-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+    .m-more { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 0 auto; padding: .8rem 1.5rem; border-radius: 999px; border: 1px solid rgba(0, 240, 255, .35); background: rgba(0, 240, 255, .07); color: var(--primary); font: 600 .9rem Outfit, sans-serif; transition: scale .15s; }
+    .m-more[hidden] { display: none; }
+    .m-more:active { scale: .96; }
+
+    /* "View all": the rail opens into a compact 2-column grid */
+    .m-expanded :is(#certBentoGrid, #projects .pj-grid) { display: grid !important; grid-template-columns: 1fr 1fr; width: auto; margin: 0 !important; padding: 8px 0 14px !important; overflow: visible; scroll-snap-type: none; }
+    .m-expanded :is(#certBentoGrid, #projects .pj-grid) > * { max-width: none; scale: 1; opacity: 1; }
+    .m-expanded .m-bar { display: none; }
+    .m-expanded .pj-card > p, .m-expanded .project-tech, .m-expanded .bento-cert-footer, .m-expanded .bento-cat-tag { display: none; }
+    .m-expanded .bento-cert-title { font-size: .8rem; }
+
+    /* resume: a clean card instead of a tiny PDF iframe */
+    #resume .resume-card { text-align: center; padding: 1.6rem 1.2rem; }
+    #resume .resume-actions { display: grid; gap: .7rem; }
+
+    .btn-hero-primary:active, .btn-hero-secondary:active, .project-link:active, .contact-card:active, .m-dock a:active { scale: .95; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m-track, #home::before, #home::after, .m-avatar::before, .m-avatar::after, .hero-content > * { animation: none !important; }
+    .m-track { flex-wrap: wrap; width: auto; }
+    .m-track [aria-hidden] { display: none; }
+}
+
+
+/* ==========================================================================
+   PROFESSIONAL THEME + FIXES (phones)
+   Calmer palette, flat cards, clean sans-serif headings, visible certificates, usable lightbox.
+   ========================================================================== */
+@media (max-width: 820px) {
+    :root { --primary: #38bdf8; --secondary: #818cf8; --accent: #34d399; --bg-dark: #080b14; --bg-card: #0f1522; --glass-bg: #0f1522; --glass-border: rgba(255, 255, 255, .08); --glow-primary: rgba(56, 189, 248, .12); --glow-secondary: rgba(129, 140, 248, .12); --text-muted: #9aa7bd; }
+    * { text-shadow: none !important; }
+    #neonCursorCanvas { display: none !important; }
+    h1, h2, h3, h4, .logo, .logo-text, .stat-big-num, .stat-number, .footer-brand, .bento-cert-title { font-family: 'Outfit', sans-serif !important; letter-spacing: -.01em; }
+    .hero-main-title { font-weight: 700; }
+    .logo-text { font-weight: 600; }
+    #home::before, #home::after { opacity: .13; }
+    .section-divider { width: 40px !important; height: 2px !important; box-shadow: none !important; background: var(--primary) !important; }
+
+    /* flat, consistent cards */
+    :is(.bento-cert-card, .pj-card, .bento-badge-card, .internship-card, .about-card, .stat-card, .contact-card, .resume-card) { background: var(--bg-card) !important; border: 1px solid rgba(255, 255, 255, .08) !important; border-radius: 18px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .bento-card-glow, .bento-badge-ambient-glow { display: none !important; }
+    .skill-badge { background: rgba(255, 255, 255, .04) !important; border: 1px solid rgba(255, 255, 255, .1) !important; box-shadow: none !important; }
+    .bento-filter-tab { border-radius: 999px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1); color: var(--text-muted); box-shadow: none; }
+    .bento-filter-tab.active { background: var(--primary); border-color: var(--primary); color: #06101c; }
+    .btn-hero-primary, .btn-filled { background: var(--primary) !important; color: #06101c !important; box-shadow: none !important; }
+    .btn-hero-secondary { background: transparent !important; border-color: rgba(255, 255, 255, .2) !important; box-shadow: none !important; }
+    .m-dock { border-color: rgba(255, 255, 255, .1); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+    .m-pill { box-shadow: none; background: rgba(56, 189, 248, .16); }
+
+    /* certificates: the whole certificate is visible, no overlay, no blur */
+    .bento-cert-overlay, .bento-view-link, .internship-image-wrapper .view-overlay { display: none !important; }
+    .bento-cert-thumb { height: auto !important; aspect-ratio: 4 / 3; background: #fff; }
+    .bento-cert-thumb img, .internship-image-wrapper img { width: 100%; height: 100%; object-fit: contain !important; object-position: center !important; filter: none !important; transform: none !important; transition: none !important; }
+    .internship-image-wrapper { background: #fff; aspect-ratio: 4 / 3; }
+
+    /* lightbox: full-width sheet, big always-visible close button */
+    .cert-lightbox { align-items: flex-end; }
+    .cert-lightbox-content { width: 100% !important; max-width: none !important; max-height: 92dvh !important; border-radius: 20px 20px 0 0 !important; overflow-y: auto !important; }
+    .cert-lightbox-layout { display: flex !important; flex-direction: column; max-height: none !important; }
+    .cert-lightbox-img-wrapper { max-height: none !important; border-right: 0 !important; background: #fff !important; }
+    .cert-lightbox-img-wrapper img { width: 100%; height: auto; max-height: 60dvh; object-fit: contain; }
+    .cert-lightbox-info-pane { padding: 1.2rem 1.2rem calc(1.4rem + env(safe-area-inset-bottom)); }
+    .cert-lightbox-close { position: fixed !important; top: calc(env(safe-area-inset-top, 0px) + 14px) !important; right: 14px !important; width: 46px !important; height: 46px !important; z-index: 1000000 !important; background: #fff !important; color: #0b1020 !important; border: 0 !important; box-shadow: 0 4px 18px rgba(0, 0, 0, .6); font-size: 1.2rem !important; }
+
+    /* resume: real preview image */
+    #resume .resume-preview { height: auto !important; min-height: 0 !important; border: 0 !important; background: none !important; border-radius: 12px; }
+    #resume .resume-preview a { display: block; }
+    #resume .resume-preview img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+    #resume .resume-card { padding: 1rem; }
+    #resume .resume-actions { margin-top: 1rem; }
+}
+
+@media (max-width: 820px) {
+    #resume .resume-card { max-width: 420px; padding: 1.2rem; }
+    #resume .resume-actions { margin-top: 0; }
+    /* project cards: compact padding, icon beside the title, real buttons */
+    .pj-card .project-card-header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
+    .pj-card .project-icon { width: 40px; height: 40px; flex: none; margin: 0; font-size: 1rem; border-radius: 12px; }
+    .pj-card h3 { margin: 0; font-size: 1.08rem; line-height: 1.25; }
+    .pj-card > p { padding: 0 16px; margin: 0 0 10px; font-size: .88rem; line-height: 1.5; }
+    .pj-card .project-tech { padding: 0 16px; margin-bottom: 14px; gap: 6px; }
+    .pj-card .project-tech span { font-size: .72rem; padding: 4px 10px; }
+    .pj-card .project-card-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 16px; margin-top: auto; }
+    .pj-card .project-link { justify-content: center; gap: 7px; padding: 11px 8px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #e6edf7; font-size: .82rem; white-space: nowrap; transform: none; }
+    .pj-card .project-link > i.fa-arrow-right { display: none; }
+    .pj-card .pj-case-btn { grid-column: 1 / -1; }
+    .pj-card .project-link:only-child { grid-column: 1 / -1; }
+    .pj-card .project-card-footer > a.project-link:first-of-type { background: var(--primary); border-color: var(--primary); color: #06101c; }
+    .m-expanded .pj-card .project-card-footer { grid-template-columns: 1fr; padding: 10px 12px 12px; }
+    .m-expanded .pj-card .pj-case-btn, .m-expanded .pj-card .project-icon { display: none; }
+    .m-expanded .pj-card .project-card-header { padding: 12px 12px 8px; }
+}
+
+@media (max-width: 820px) {
+    /* chatbot greeting bubble sits beside the lifted chat button, clear of the dock */
+    .SJ-widget-container .sj-greet { bottom: calc(104px + env(safe-area-inset-bottom)) !important; right: 78px !important; }
+}

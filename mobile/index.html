@@ -636,7 +636,7 @@
     <script>
         (function () {
             var c = navigator.connection || {};
-            var lite = c.saveData || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+            var lite = true; /* phones: 3D particle background off, it made scrolling and swiping laggy */
             var done = false;
             function add(src, mod) {
                 var s = document.createElement('script');
