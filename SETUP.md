@@ -1,0 +1,194 @@
+# Sudeen Jain H R — Portfolio: setup & operations
+
+Vanilla HTML/CSS/JS (ES modules) + Supabase (Postgres, Auth, Storage, Realtime), hosted on Netlify.
+One responsive site at the root, an installable admin PWA at `/admin`.
+
+```
+public/            publish source (build copies it to dist/)
+  index.html, projects/, certificates/, badges/, experience/, 404.html
+  admin/           admin app (PWA, noindex)
+  js/ css/ fonts/ assets/
+  _redirects  _headers  robots.txt  sitemap.xml  llms.txt  manifest.webmanifest
+supabase/          schema.sql, storage-policies.sql, seed.sql, make-admin.sql,
+                   legacy-lockdown.sql, tests/rls.test.mjs
+tools/             build-seo.js (build + sitemap), vendor.js (re-vendor libs)
+netlify/functions/ notify-message.js (optional email on new message)
+netlify.toml
+```
+
+---
+
+## 1. Supabase
+
+You can reuse your existing project (`uvupqgbytsyaxtedlmto`) or create a new one.
+`public/js/config.js` already holds that project's URL and **publishable (anon) key**. These are the only
+values allowed in client code. Never put a `service_role` key in the browser or in git.
+
+### 1.1 SQL Editor — run in this order
+
+1. **Only if you reuse the old project:** `supabase/legacy-lockdown.sql`.
+   The old policies were `FOR ALL TO authenticated USING (TRUE)`, so *any* signed-in user was effectively admin.
+   This script drops them, revokes API access and renames the old tables to `legacy_*`. Nothing is deleted.
+2. `supabase/schema.sql` — tables, `is_admin()`, triggers, RLS policies, grants, realtime.
+3. `supabase/storage-policies.sql` — public bucket `portfolio` (10 MB, jpeg/png/webp/gif/pdf), admin-only writes.
+4. `supabase/seed.sql` — all existing content (23 projects, 16 certificates, 7 badges, 5 experience entries, 14 skills, profile, site text).
+5. Do step 2 of §1.2, then `supabase/make-admin.sql`.
+
+All files are idempotent; re-running them is safe.
+
+### 1.2 Create the admin user (you choose the password)
+
+1. Dashboard → **Authentication → Users → Add user → Create new user**.
+2. Email `sudinhr1@gmail.com`, a **new** strong password that you type yourself, tick *Auto Confirm User*.
+   No password appears in this repo, in SQL or in any doc.
+3. Run `supabase/make-admin.sql`. It looks the user up by email and inserts them into `admin_users`.
+
+### 1.3 Lock down sign-ups
+
+Authentication → **Sign In / Providers → Email**:
+- Turn **off** "Allow new users to sign up". The site has no register UI, and this closes the API route too.
+- Leave **Confirm email** on.
+
+Authentication → **Sessions**: leave *time-box* and *inactivity timeout* **unset** (or they will log you out).
+The admin keeps you signed in with a refresh token until you press Logout.
+
+Authentication → **Rate Limits / Attack Protection**: keep the defaults; enable **CAPTCHA** (Turnstile or hCaptcha) if you want
+server-side brute-force protection. The 5-attempt lockout in the UI is a convenience only (see Security notes).
+
+### 1.4 Storage
+
+`storage-policies.sql` creates the `portfolio` bucket. Also open **Storage** and check for old buckets (especially `documents`).
+Old private documents (ID cards, bank statements, etc.) were **not** migrated. Delete them there if you no longer need them.
+
+### 1.5 Realtime
+
+`schema.sql` adds `analytics_events` and `contact_messages` to the `supabase_realtime` publication (live visitors, unread badge).
+Check Database → Replication if live numbers don't update.
+
+### 1.6 Optional email notification
+
+1. Netlify env vars: `WEBHOOK_SECRET` (random string), `RESEND_API_KEY`, `NOTIFY_TO`, optional `NOTIFY_FROM`.
+2. Supabase → Database → **Webhooks** → new, table `contact_messages`, event *Insert*, HTTP POST to
+   `https://<your-site>/.netlify/functions/notify-message`, header `x-webhook-secret: <same value>`.
+
+---
+
+## 2. Netlify
+
+1. Push this folder to a Git repo (GitHub is fine as a repo host; no GitHub Pages involved) and **Add new site → Import**.
+2. Settings are read from `netlify.toml`: build `node tools/build-seo.js`, publish `dist`, functions `netlify/functions`.
+3. Environment variables:
+   - `SITE_URL` — canonical URL, e.g. `https://sudeenjain.in` (no trailing slash). If unset, Netlify's `URL` is used.
+   - Optional function vars above.
+4. **Custom domain:** Domain management → Add domain → follow DNS instructions. Netlify issues the certificate;
+   enable *Force HTTPS*. `_headers` already sends HSTS. Set `SITE_URL` to the final domain and redeploy.
+5. The build copies `public/` → `dist/`, replaces `__SITE_URL__`, and regenerates `sitemap.xml`, `llms.txt` and the home
+   title/description from Supabase. If Supabase is unreachable it falls back to the committed files. To refresh the sitemap after
+   adding content, trigger a deploy (a Netlify build hook works) — page content itself needs no redeploy.
+6. `_redirects` / `_headers` also work unchanged on Cloudflare Pages.
+
+Local dev: `npm run dev` (static server), `npm run build`.
+
+### Updating things later
+
+| Task | How |
+|---|---|
+| Edit content, images, resume, social links | `/admin` → the matching section. Live immediately. |
+| Rotate admin password | Admin → Settings → Change password, or Supabase → Authentication → Users → reset. Do it periodically and after any suspicion of leakage. |
+| Rotate the publishable key | Supabase → Project Settings → API keys, then edit `public/js/config.js` and redeploy. |
+| Update vendored libraries | `npm run vendor` |
+| Stop tracking your own visits | Automatic: logging in to admin sets a `sj_no_track` flag in that browser. Also skipped: Do-Not-Track, bots. |
+
+### Admin app / PWA
+
+- Open `https://<site>/admin` (also works at `/anything/admin`). It is not linked from the public site.
+- After login an **Install App** button appears (Chrome/Edge/Android). On iOS use Share → Add to Home Screen.
+- iOS keeps separate storage for the installed app, so sign in once inside it.
+- The installed app starts at the dashboard; offline you get the cached shell and an offline notice (data needs a connection).
+
+---
+
+## 3. Security notes
+
+**Enforced by the database (cannot be bypassed from the browser):**
+
+- RLS is on for every table. Admin status is `is_admin()` (a `SECURITY DEFINER` function reading `admin_users`), not a UI flag.
+- **Anonymous users:** `SELECT` on *published* content only (drafts invisible); `INSERT` only on `contact_messages` and `analytics_events`.
+  No update/delete anywhere; no read access to messages, analytics, `admin_users`, `app_secrets`.
+- **Signed-in non-admin** (if sign-up were ever enabled or a user is created by mistake): same as anonymous. All write policies require
+  `is_admin()`, so calling the REST API directly with their JWT is rejected. They also cannot add themselves to `admin_users`.
+  Storage writes are admin-only as well.
+- Contact/analytics inserts pass a trigger that forces server-side fields (not read, not starred, hashed IP, country from the
+  edge header) and rate-limits (5 messages/hour/IP). Raw IPs are never stored.
+- URL columns are CHECK-constrained to `http(s)://` (images may also be `/…`), blocking `javascript:` links.
+- The bucket allows no SVG/HTML uploads, with a 10 MB limit.
+- Analytics RPCs (`analytics_summary`, `live_visitors`) re-check `is_admin()` internally.
+- 50 automated checks of these rules are in `supabase/tests/rls.test.mjs` (run against embedded Postgres).
+
+**Enforced only by the UI / best effort:**
+
+- Hiding `/admin` from navigation, `noindex`, and the SPA redirect — obscurity, not protection.
+- The 5-failure / 15-minute login lockout, the honeypot and the form timing check are client-side; an attacker can skip them.
+  The real limits are Supabase Auth rate limits (+ CAPTCHA if enabled) and the server-side insert rate limit.
+- Form validation and the image compression/WebP conversion are conveniences; the DB constraints are the authority.
+- Strict CSP (`script-src 'self'`, no inline script/style), `X-Frame-Options: DENY`, `Referrer-Policy` and HSTS are set in `_headers`.
+- The publishable key is public by design. Its safety depends entirely on the RLS above.
+- Code obfuscation was removed: it is not security.
+
+---
+
+## 4. Not done / decisions you should know about
+
+- **Chatbot removed** (Gemini proxy + static knowledge base). It needed a secret key and had no place in this architecture.
+- **GA4/GTM removed**, replaced by first-party analytics. The SEO page in admin has a card linking to Search Console / GA if you want them.
+- **Old `documents` table (Aadhaar, PAN, bank statement, caste certificate) deliberately not migrated.** Check/delete the old storage bucket.
+- `llms-full.txt` dropped; `llms.txt` kept and regenerated.
+- **Verification was against mocks:** RLS tested on embedded Postgres; the admin and public UI tested with Playwright against a mocked PostgREST;
+  Lighthouse run locally (all pages 98–100 in all four categories on mobile and desktop). Real Supabase Auth, Realtime and PWA install
+  prompts have not been exercised against your live project, so run the checklist below once after deploying.
+- Individual projects open in a modal with a shareable `?v=<slug>` link, not separate URLs.
+- Resume download counter = count of `resume_download` analytics events.
+- Offline mode shows the shell only.
+- The login lockout is client-side only (see §3).
+- Inter is bundled under the SIL Open Font License.
+
+---
+
+## 5. Test checklist
+
+**Admin / auth**
+- [ ] `/admin` shows login; `/foo/bar/admin` also does, and the URL becomes `/admin/`.
+- [ ] Wrong password shows a generic error; after 5 failures the form locks.
+- [ ] A user other than `sudinhr1@gmail.com` (create one temporarily, then delete) is rejected/signed out.
+- [ ] Anonymous REST call `POST /rest/v1/projects` returns 401/403; `GET /rest/v1/contact_messages` returns `[]` or 401.
+- [ ] Close the browser, reopen `/admin`: still signed in. Logout, reload: login required again.
+- [ ] No credentials appear in localStorage or the network log other than the Supabase token request.
+
+**Content**
+- [ ] Add a project with an image: it appears **first** in admin and on `/projects`. Toggle Featured: landing shows 3–6.
+- [ ] Drag (or focus the handle and use ↑/↓) to reorder; the order persists after reload. Unpublish: it disappears from the public site.
+- [ ] Repeat for certificates, badges, experience.
+- [ ] Edit profile / a site text / resume PDF: change shows on the public site without redeploy.
+- [ ] Landing "View all →" buttons open `/projects`, `/certificates`, `/badges`, `/experience`; search, filter, sort and modal work.
+
+**Messages & analytics**
+- [ ] Submit the contact form: message appears in the inbox with an unread badge; star, read, reply (mailto), delete, CSV export.
+- [ ] Visit the public site in a private window: live visitors and today's count rise; page view appears in top pages.
+
+**PWA**
+- [ ] Install App button appears after login; installed app opens straight to the dashboard.
+- [ ] Offline (DevTools → Offline): the offline notice/shell appears instead of a browser error.
+
+**Quality**
+- [ ] Layout at 360 / 768 / 1024 / 1440 px has no horizontal scroll; dark/light toggle persists.
+- [ ] Lighthouse ≥ 90 in all categories on `/`, `/projects/`, etc.
+- [ ] After deploy: `/sitemap.xml` and `/robots.txt` show your domain, `/admin` is disallowed, and no `__SITE_URL__` remains in view-source.
+
+---
+
+## 6. Landing-page motion (what to know)
+
+`public/css/home.css` and `public/js/lib/fx.js` hold all landing-page effects (aurora background, parallax hero, floating skill chips,
+skill tickers, count-up stats, scroll-drawn timeline, card spotlight, side dots, back-to-top). They are decorative only,
+use transforms/opacity, are switched off by `prefers-reduced-motion`, and pointer effects run only on mouse devices.
+To remove an effect, delete its rule in `home.css`; nothing else depends on it.

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudeen Admin</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudeen Admin">
+<script src="/js/theme-init.js"></script>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/admin/css/admin.css">
+</head>
+<body class="admin">
+<div id="boot" class="boot" role="status"><img src="/assets/brand/logo.svg" width="56" height="56" alt=""><p>Loading…</p></div>
+
+<main id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on" novalidate>
+    <img id="login-logo" src="/assets/brand/logo.svg" width="64" height="64" alt="">
+    <h1>Admin sign in</h1>
+    <p class="muted">Authorised access only.</p>
+    <label>Email<input class="field" type="email" name="email" autocomplete="username" required></label>
+    <label>Password
+      <span class="pw"><input class="field" type="password" name="password" autocomplete="current-password" required><button class="icon-btn" type="button" id="pw-toggle" aria-label="Show password" aria-pressed="false"></button></span>
+    </label>
+    <button class="btn btn-primary" type="submit" id="login-btn">Sign in</button>
+    <p class="form-status" id="login-status" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" class="shell" hidden>
+  <header class="topbar">
+    <button class="icon-btn" id="drawer-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"></button>
+    <strong>Sudeen Admin</strong>
+    <span class="grow"></span>
+    <a class="icon-btn" href="/" target="_blank" rel="noopener" aria-label="Open public site" id="topbar-site"></a>
+  </header>
+  <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
+    <div class="side-brand"><img src="/admin/icons/admin-logo.svg" width="36" height="36" alt=""><div><strong>Sudeen Admin</strong><small id="who"></small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <button class="btn btn-primary btn-sm" id="install-btn" type="button" hidden></button>
+      <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener" id="side-site"></a>
+      <button class="btn btn-ghost btn-sm" id="logout-btn" type="button"></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <main class="content" id="view" tabindex="-1"></main>
+</div>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<noscript><p>JavaScript is required for the admin.</p></noscript>
+<script type="module" src="/admin/js/main.js"></script>
+</body>
+</html>

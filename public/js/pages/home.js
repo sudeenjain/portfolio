@@ -1,0 +1,144 @@
+import { bootPage, markReady, observeReveals } from '../lib/layout.js';
+import { initContactForm } from '../lib/contact.js';
+import { load, pickLanding, toNumber } from '../lib/data.js';
+import { icon, socialIcon } from '../lib/icons.js';
+import { openModal } from '../lib/modal.js';
+import { addTopButton, initDots, initPointerFx, initScrollFx, renderMarquee, renderOrbit, setStat } from '../lib/fx.js';
+import { badgeCard, badgeModal, certCard, certModal, experienceItem, experienceModal, projectCard, projectModal, skeletonCards } from '../lib/render.js';
+import { track } from '../lib/track.js';
+import { $, $$, clamp, esc, richText, safeUrl } from '../lib/ui.js';
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { state, onChange } = await bootPage({ home: true });
+const counts = {};
+const data = {};
+let rolesTimer;
+
+/* ---------- text slots driven by site_settings ---------- */
+function applySettings() {
+  const s = state.settings;
+  $$('[data-s]').forEach((el) => { const v = s[el.dataset.s]; if (v) el.textContent = v; });
+  if (s.about_text) $('#about-text').innerHTML = richText(s.about_text);
+  const roles = (s.hero_roles || '').split('\n').map((r) => r.trim()).filter(Boolean);
+  const el = $('#role');
+  clearInterval(rolesTimer);
+  if (roles.length) {
+    let i = 0; el.textContent = roles[0];
+    if (!reduceMotion && roles.length > 1) {
+      rolesTimer = setInterval(() => {
+        el.classList.add('swap');
+        setTimeout(() => { i = (i + 1) % roles.length; el.textContent = roles[i]; el.classList.remove('swap'); }, 350);
+      }, 2800);
+    }
+  }
+  $$('[data-viewall]').forEach((a) => { a.firstChild.textContent = (s.view_all_label || 'View all') + ' '; });
+}
+
+/* ---------- profile slots ---------- */
+function applyProfile() {
+  const p = state.profile;
+  if (!p) return;
+  const photo = $('#profile-photo');
+  if (safeUrl(p.photo_url)) photo.src = p.photo_url;
+  photo.alt = `Portrait of ${p.full_name}`;
+  const resume = safeUrl(p.resume_url);
+  $$('[data-resume]').forEach((a) => {
+    a.hidden = !resume;
+    if (resume) { a.href = resume; a.setAttribute('download', ''); a.querySelector('span').textContent = state.settings.resume_label || 'Download resume'; }
+  });
+  $('#hero-socials').innerHTML = (p.socials || []).filter((x) => safeUrl(x.url))
+    .map((x) => `<a class="icon-btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.label)}">${icon(socialIcon(x))}</a>`).join('');
+  const rows = [];
+  if (p.email) rows.push(['mail', `mailto:${p.email}`, p.email]);
+  if (p.phone) rows.push(['phone', `tel:${p.phone.replace(/[^+\d]/g, '')}`, p.phone]);
+  (p.socials || []).filter((x) => safeUrl(x.url)).forEach((x) => rows.push([socialIcon(x), x.url, x.label]));
+  $('#contact-list').innerHTML = rows.map(([ic, href, label]) => `<li><a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic)} <span>${esc(label)}</span></a></li>`).join('');
+  $('#facts').innerHTML = [
+    p.location && ['map-pin', p.location], p.tagline && ['briefcase', p.tagline], state.settings.hero_subtitle && ['code', state.settings.hero_subtitle],
+  ].filter(Boolean).map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
+}
+
+/* ---------- stats ---------- */
+function renderStats() {
+  const items = [['projects', 'Projects'], ['experience', 'Experience'], ['certificates', 'Certificates'], ['badges', 'Badges']];
+  const box = $('#stats');
+  items.filter(([k]) => counts[k] != null).forEach(([k, label]) => {
+    let el = box.querySelector(`[data-k="${k}"] strong`);
+    if (!el) {
+      const d = document.createElement('div');
+      d.className = 'stat'; d.dataset.k = k;
+      d.innerHTML = `<strong></strong><span>${label}</span>`;
+      box.appendChild(d);
+      el = d.firstChild;
+    }
+    setStat(el, counts[k]);
+  });
+  items.forEach(([k]) => { const d = box.querySelector(`[data-k="${k}"]`); if (d) box.appendChild(d); });
+}
+
+/* ---------- sections ---------- */
+const sections = {
+  projects:     { slot: '#projects-grid', limit: 'landing_projects_count', pick: true, card: projectCard, modal: projectModal, id: 'slug', track: 'project_view', def: 6 },
+  certificates: { slot: '#certificates-grid', limit: 'landing_certificates_count', pick: true, card: certCard, modal: certModal, wide: true, id: 'id', track: 'certificate_view', def: 6 },
+  badges:       { slot: '#badges-grid', limit: 'landing_badges_count', card: badgeCard, modal: badgeModal, wide: true, id: 'id', track: 'badge_view', def: 6 },
+  experience:   { slot: '#experience-grid', limit: 'landing_experience_count', card: experienceItem, modal: experienceModal, id: 'id', def: 3 },
+};
+
+function renderSection(name) {
+  const cfg = sections[name], rows = data[name];
+  if (!rows) return;
+  counts[name] = rows.length;
+  const max = clamp(toNumber(state.settings[cfg.limit], cfg.def), name === 'experience' ? 1 : 3, 6);
+  const list = cfg.pick ? pickLanding(rows, max) : rows.slice(0, max);
+  const el = $(cfg.slot);
+  el.innerHTML = list.length ? list.map((r, i) => cfg.card(r, { eager: false })).join('') : '<div class="empty"><h3>Nothing here yet</h3></div>';
+  $(`#${name} [data-viewall]`).hidden = rows.length <= list.length;
+  observeReveals(el);
+  renderStats();
+}
+
+function renderSkills(rows) {
+  const groups = new Map();
+  rows.forEach((s) => { if (!groups.has(s.category)) groups.set(s.category, []); groups.get(s.category).push(s.name); });
+  $('#skills-grid').innerHTML = [...groups].map(([cat, names]) => `<div class="skill-group reveal"><h3>${esc(cat)}</h3><ul class="chips">${names.map((n) => `<li class="chip">${esc(n)}</li>`).join('')}</ul></div>`).join('')
+    || '<div class="empty"><h3>Nothing here yet</h3></div>';
+  observeReveals($('#skills-grid'));
+  const names = rows.map((r) => r.name);
+  renderMarquee(names); renderOrbit(names);
+}
+
+/* ---------- modal opening (event delegation across all sections) ---------- */
+document.addEventListener('click', (e) => {
+  const hit = e.target.closest('[data-open]');
+  if (!hit) return;
+  const name = hit.closest('section')?.id;
+  const cfg = sections[name];
+  const item = data[name]?.find((r) => String(r[cfg.id]) === hit.dataset.open);
+  if (!item) return;
+  if (cfg.track) track(cfg.track, String(item[cfg.id]));
+  openModal(cfg.modal(item), { wide: cfg.wide, label: item.title || item.name || item.role });
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-resume]')) track('resume_download');
+  if (e.target.closest('[data-retry]')) location.reload();
+});
+
+/* ---------- boot ---------- */
+for (const [name, cfg] of Object.entries(sections)) {
+  $(cfg.slot).innerHTML = name === 'experience' ? `<div class="cards">${skeletonCards(3)}</div>` : skeletonCards(name === 'badges' ? 6 : 6, name === 'badges' ? 'badge' : name === 'certificates' ? 'cert' : 'project');
+}
+const settle = [];
+for (const name of Object.keys(sections)) {
+  settle.push(load(name, (rows) => { data[name] = rows; renderSection(name); }).catch(() => {
+    $(sections[name].slot).innerHTML = '<div class="error-box" role="alert"><span>Could not load this section.</span><button class="btn btn-ghost btn-sm" type="button" data-retry>Retry</button></div>';
+  }));
+}
+settle.push(load('skills', renderSkills).catch(() => { $('#skills-grid').innerHTML = '<div class="error-box" role="alert"><span>Could not load skills.</span></div>'; }));
+
+applySettings(); applyProfile(); initContactForm($('#contact-form'));
+onChange(() => { applySettings(); applyProfile(); Object.keys(sections).forEach(renderSection); });
+observeReveals();
+initScrollFx(); initPointerFx();
+addTopButton(icon('arrow-up'));
+initDots([['about', 'About'], ['skills', 'Skills'], ['projects', 'Projects'], ['experience', 'Experience'], ['certificates', 'Certificates'], ['badges', 'Badges'], ['contact', 'Contact']]);
+Promise.allSettled(settle).then(markReady);

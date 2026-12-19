@@ -1,0 +1,136 @@
+import { icon } from '/js/lib/icons.js';
+import { esc } from '/js/lib/ui.js';
+import { isAdmin, lockRemaining, signIn, signOut } from './auth.js';
+import { initInstallButton, registerServiceWorker } from './pwa.js';
+import { ok, sb } from './supa.js';
+import { busy, fail, toast } from './ui.js';
+
+// Whatever path served this page (/admin, /anything/admin ...), normalise to /admin/ and keep the hash route.
+if (location.pathname !== '/admin/') history.replaceState(null, '', '/admin/' + location.search + location.hash);
+
+const ROUTES = {
+  dashboard: ['Dashboard', 'home', () => import('./views/dashboard.js').then((m) => m.viewDashboard)],
+  projects: ['Projects', 'layers', () => import('./views/collections.js').then((m) => m.viewProjects)],
+  certificates: ['Certificates', 'award', () => import('./views/collections.js').then((m) => m.viewCertificates)],
+  badges: ['Badges', 'shield', () => import('./views/collections.js').then((m) => m.viewBadges)],
+  experience: ['Experience', 'briefcase', () => import('./views/collections.js').then((m) => m.viewExperience)],
+  content: ['Site content', 'edit', () => import('./views/content.js').then((m) => (el) => m.viewContent(el, { sections: ['Hero', 'About', 'Section titles', 'Contact & footer', 'SEO', 'Landing page'] }))],
+  profile: ['Profile & skills', 'user', () => import('./views/profile.js').then((m) => m.viewProfile)],
+  messages: ['Messages', 'inbox', () => import('./views/messages.js').then((m) => (el) => m.viewMessages(el, { refreshBadge }))],
+  seo: ['SEO health', 'activity', () => import('./views/seo.js').then((m) => m.viewSeo)],
+  settings: ['Settings', 'settings', () => import('./views/settings.js').then((m) => m.viewSettings)],
+};
+
+const $ = (id) => document.getElementById(id);
+const show = (which) => { ['boot', 'login', 'app'].forEach((k) => { $(k).hidden = k !== which; }); };
+let cleanup = null, channel = null, started = false;
+
+/* ---------------- icons on static chrome ---------------- */
+$('drawer-btn').innerHTML = icon('menu');
+$('topbar-site').innerHTML = icon('external');
+$('side-site').innerHTML = `${icon('external', { size: 16 })} View site`;
+$('logout-btn').innerHTML = `${icon('logout', { size: 16 })} Log out`;
+$('pw-toggle').innerHTML = icon('eye');
+
+/* ---------------- login ---------------- */
+let lockTimer;
+function paintLock() {
+  const ms = lockRemaining(), st = $('login-status'), btn = $('login-btn');
+  clearInterval(lockTimer);
+  if (ms <= 0) { btn.disabled = false; if (st.dataset.locked) { st.textContent = ''; delete st.dataset.locked; } return; }
+  btn.disabled = true; st.dataset.locked = '1';
+  const tick = () => { const r = lockRemaining(); if (r <= 0) return paintLock(); st.textContent = `Too many attempts. Try again in ${Math.ceil(r / 60000)} min.`; };
+  tick(); lockTimer = setInterval(tick, 5000);
+}
+function showLogin(message = '') {
+  show('login');
+  $('login-status').textContent = message;
+  paintLock();
+  sb.from('site_settings').select('value').eq('key', 'logo_url').maybeSingle().then(({ data }) => { if (data?.value && /^(https?:\/\/|\/)/.test(data.value)) $('login-logo').src = data.value; });
+}
+$('pw-toggle').addEventListener('click', () => {
+  const i = document.querySelector('#login-form [name=password]'), shown = i.type === 'text';
+  i.type = shown ? 'password' : 'text';
+  $('pw-toggle').setAttribute('aria-pressed', String(!shown)); $('pw-toggle').setAttribute('aria-label', shown ? 'Show password' : 'Hide password');
+  $('pw-toggle').innerHTML = icon(shown ? 'eye' : 'eye-off');
+});
+$('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, st = $('login-status');
+  if (!f.email.value || !f.password.value) { st.textContent = 'Enter your email and password.'; return; }
+  st.textContent = '';
+  await busy($('login-btn'), async () => {
+    try { await signIn(f.email.value, f.password.value); f.password.value = ''; await start(); }
+    catch (err) { f.password.value = ''; st.textContent = err.locked ? '' : err.message; }
+  });
+  paintLock();
+});
+
+/* ---------------- app shell ---------------- */
+async function refreshBadge() {
+  try {
+    const { count } = await sb.from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false);
+    const a = document.querySelector('#nav a[data-route=messages]');
+    a?.querySelector('.count')?.remove();
+    if (a && count) a.insertAdjacentHTML('beforeend', `<span class="count" aria-label="${count} unread">${count > 99 ? '99+' : count}</span>`);
+  } catch (e) { /* badge is optional */ }
+}
+
+function buildNav() {
+  $('nav').innerHTML = Object.entries(ROUTES).map(([k, [label, ic]]) => `<a href="#/${k}" data-route="${k}">${icon(ic)} <span>${esc(label)}</span></a>`).join('');
+}
+
+const drawer = (open) => { $('sidebar').classList.toggle('open', open); $('scrim').hidden = !open; $('drawer-btn').setAttribute('aria-expanded', String(open)); };
+$('drawer-btn').addEventListener('click', () => drawer(true));
+$('scrim').addEventListener('click', () => drawer(false));
+$('nav').addEventListener('click', () => drawer(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer(false); });
+
+async function route() {
+  const key = (location.hash.replace(/^#\//, '') || 'dashboard').split('?')[0];
+  const r = ROUTES[key] || ROUTES.dashboard;
+  const name = ROUTES[key] ? key : 'dashboard';
+  document.querySelectorAll('#nav a').forEach((a) => (a.dataset.route === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  document.title = `${r[0]} | Sudeen Admin`;
+  if (typeof cleanup === 'function') { cleanup(); cleanup = null; }
+  const view = $('view');
+  view.innerHTML = '<p class="muted" role="status">Loading…</p>';
+  try {
+    const fn = await r[2]();
+    view.innerHTML = '';
+    cleanup = (await fn(view)) || null;
+    view.focus({ preventScroll: true }); scrollTo(0, 0);
+  } catch (e) { fail(e, 'Could not open this page'); view.innerHTML = `<div class="error-box" role="alert"><span>${esc(e.message)}</span></div>`; }
+}
+window.addEventListener('hashchange', route);
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+  let admin;
+  try { admin = await isAdmin(); }
+  catch (e) {
+    show('boot');
+    $('boot').innerHTML = `<img src="/assets/brand/logo.svg" width="56" height="56" alt=""><h1>Can’t reach the server</h1><p class="muted">Check your connection. You are still signed in.</p><p><button class="btn btn-primary" id="retry" type="button">Retry</button></p>`;
+    $('retry').onclick = () => location.reload();
+    return;
+  }
+  if (!admin) { await signOut(); return showLogin('This account does not have admin access.'); }
+
+  $('who').textContent = session.user.email;
+  if (!started) {
+    started = true;
+    buildNav();
+    initInstallButton($('install-btn'));
+    channel = sb.channel('inbox').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, (p) => { toast(`New message from ${p.new.name}`, 'ok'); refreshBadge(); }).subscribe();
+    sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') { channel && sb.removeChannel(channel); location.hash = ''; location.reload(); } });
+  }
+  show('app');
+  refreshBadge();
+  route();
+}
+
+$('logout-btn').addEventListener('click', async () => { await signOut(); location.hash = ''; location.reload(); });
+
+registerServiceWorker();
+start();

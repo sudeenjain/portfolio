@@ -1,0 +1,13 @@
+# Sudeen Jain H R
+
+> Sudeen Jain H R is a B.Tech Artificial Intelligence and Machine Learning student at Srinivas University, Karnataka, India. He builds machine learning projects and full-stack web applications in Python and works with cloud platforms.
+
+## Pages
+- [Home](__SITE_URL__/)
+- [Projects](__SITE_URL__/projects/)
+- [Experience and internships](__SITE_URL__/experience/)
+- [Certificates](__SITE_URL__/certificates/)
+- [Badges](__SITE_URL__/badges/)
+- [Resume (PDF)](__SITE_URL__/assets/resume/Sudeen-Jain-HR-Resume.pdf)
+- [GitHub](https://github.com/sudeenjain)
+- [LinkedIn](https://www.linkedin.com/in/sudeenjain)

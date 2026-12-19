@@ -1,0 +1,7 @@
+# robots.txt is a polite request, not security: access control for /admin is done by Supabase Auth + RLS.
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /admin
+
+Sitemap: __SITE_URL__/sitemap.xml
