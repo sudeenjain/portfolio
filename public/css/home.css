@@ -192,3 +192,105 @@
   .hero .socials { justify-content: flex-start; margin-top: 24px; }
 }
 @media (max-width: 639px) { .hero .hero-actions .btn { white-space: nowrap; padding-inline: 12px; font-size: .95rem; } }
+
+/* ---------- opening animation (see js/lib/intro.js) ---------- */
+html.intro-on { overflow: hidden; }
+html.intro-on .brand img { opacity: 0; }
+html.intro-on:not(.intro-live)::before { content: ''; position: fixed; inset: 0; z-index: 99; background: #0b0d12; animation: introGuard .3s ease 6s forwards; }
+@keyframes introGuard { to { opacity: 0; visibility: hidden; } }
+#intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: pointer;
+  background: radial-gradient(60% 50% at 50% 45%, #1a2230 0%, #0b0d12 70%); }
+#intro::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgb(255 255 255 / .04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 50% 45%, #000, transparent 70%); mask-image: radial-gradient(circle at 50% 45%, #000, transparent 70%); }
+#intro.intro-leaving { pointer-events: none; }
+.intro-box { position: relative; width: var(--s, 220px); height: var(--s, 220px); will-change: transform; }
+.intro-fly, .intro-ink { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 22%; }
+.intro-ink { overflow: visible; filter: drop-shadow(0 0 28px rgb(61 220 151 / .35)); }
+.ink-tile { fill: #f7f7f7; fill-opacity: 0; stroke: #3ddc97; stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ink-glyph { fill: #3f3f42; fill-opacity: 0; stroke: #3f3f42; stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linejoin: round; }
+.intro-shine { position: absolute; inset: 0; border-radius: 22%; overflow: hidden; pointer-events: none; opacity: 0; }
+.intro-shine > div { position: absolute; top: 0; bottom: 0; left: 35%; width: 30%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); }
+.intro-skip { position: absolute; right: 18px; bottom: 18px; padding: 10px 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: rgb(255 255 255 / .08); color: #fff; font-weight: 600; font-size: .9rem; backdrop-filter: blur(6px); }
+.intro-skip:hover { background: rgb(255 255 255 / .18); }
+.brand-pop { animation: brandPop .5s cubic-bezier(.2, 1.4, .3, 1); }
+@keyframes brandPop { 0% { transform: scale(.7); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #intro { display: none; } html.intro-on { overflow: auto; } html.intro-on .brand img { opacity: 1; } }
+
+/* ==========================================================================
+   Landing-page effects, each behind an admin switch (Landing page > "fx_*" toggles).
+   Everything below only draws under its class on <html> (set by applyFx in js/lib/fx.js), so with a switch off,
+   with prefers-reduced-motion, or without JS the page looks exactly as before.
+   Animated properties: transform and opacity only. Positions come from CSS variables written with style.setProperty.
+   ========================================================================== */
+@keyframes fxFade { from { opacity: 0; } }
+
+/* ---------- hero photo: wrapper, ring + float, glare, blob reveal ---------- */
+.portrait-float { display: block; }
+.portrait-ring, .portrait-glare, .portrait-ink { display: none; position: absolute; pointer-events: none; }
+
+/* rotating gradient ring: a square conic gradient spins inside a clipped, rounded frame that sits just outside the photo */
+.portrait-ring { inset: -5px; z-index: 0; border-radius: 33px; overflow: hidden; }
+.portrait-ring i { position: absolute; left: 50%; top: 50%; width: 175%; aspect-ratio: 1; margin: -87.5% 0 0 -87.5%; will-change: transform;
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--accent) 55%, var(--accent-2) 80%, transparent 100%); animation: spin 8s linear infinite; }
+.fx-ring .portrait-ring { display: block; animation: fxFade .8s ease both; }
+.fx-ring .portrait-float { animation: fxFloat 6s ease-in-out infinite alternate; }
+@keyframes fxFloat { to { transform: translate3d(0, -12px, 0); } }
+
+/* mouse-follow glare: a soft radial highlight clipped to the photo; JS only writes --gx / --gy / --ga */
+.portrait-glare { inset: 0; z-index: 2; border-radius: 28px; overflow: hidden; }
+.portrait-glare i { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; will-change: transform, opacity;
+  background: radial-gradient(circle closest-side, rgb(255 255 255 / .42), transparent); opacity: var(--ga, 0); transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
+  transition: opacity .3s ease-out, transform .12s ease-out; }
+.fx-glare .portrait-glare { display: block; }
+
+/* blob reveal on load: two organic blobs cover the photo from the first paint, then rotate and shrink away toward the bottom corners, so the face is uncovered first (transform + opacity only;
+   a real border-radius morph would animate layout/paint properties). The animation waits for the logo intro when there is one. */
+.portrait-ink { inset: 0; z-index: 3; border-radius: 28px; overflow: hidden; }
+.js.fx-reveal .portrait-ink { display: block; }
+.fx-reveal-done .portrait-ink { display: none !important; }
+.portrait-ink i { position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; margin: -95% 0 0 -95%; will-change: transform, opacity; }
+.portrait-ink i:first-child { background: var(--accent-2); border-radius: 58% 42% 55% 45% / 47% 56% 44% 53%; transform-origin: 12% 88%; animation: inkB 1.2s cubic-bezier(.65, 0, .25, 1) .16s both; }
+.portrait-ink i:last-child { background: var(--grad); border-radius: 46% 54% 42% 58% / 56% 44% 56% 44%; transform-origin: 85% 82%; animation: inkA 1.05s cubic-bezier(.65, 0, .25, 1) both; }
+@keyframes inkA { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 88% { opacity: 1; } 100% { transform: scale(.02) rotate(160deg); opacity: 0; } }
+@keyframes inkB { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 88% { opacity: 1; } 100% { transform: scale(.02) rotate(-140deg); opacity: 0; } }
+html.intro-on .portrait-ink i { animation-play-state: paused; }
+
+@media (hover: none), (pointer: coarse) { .portrait-glare { display: none !important; } }
+
+/* ---------- scroll progress bar (fixed at the very top; replaces the thin bar inside the header) ---------- */
+.scroll-progress { display: none; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; pointer-events: none; }
+.scroll-progress span { display: block; height: 100%; background: var(--grad); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); will-change: transform; }
+.fx-progress .scroll-progress { display: block; }
+.fx-progress .site-header .progress { display: none; }
+
+/* ---------- word-by-word headings (the words are wrapped by refreshHeadings in fx.js) ---------- */
+.fx-words .wi { display: inline-block; opacity: 0; transform: translate3d(0, .55em, 0);
+  transition: opacity .6s ease calc(var(--i, 0) * 70ms), transform .7s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * 70ms); }
+.fx-words .h-in .wi { opacity: 1; transform: none; }
+
+/* ---------- magnetic primary buttons (desktop with a mouse; fx.js writes --bx / --by) ---------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .fx-magnet .btn-primary { transform: translate3d(var(--bx, 0px), var(--by, 0px), 0); transition: transform .3s cubic-bezier(.2, .7, .2, 1), background-position .4s, box-shadow .3s; }
+  .fx-magnet .btn-primary:hover { transform: translate3d(var(--bx, 0px), calc(var(--by, 0px) - 2px), 0); }
+}
+
+/* ---------- sticky stacked project cards (desktop). The cards stick with plain CSS; fx.js only sets --k (how deeply a card is covered). ---------- */
+@media (min-width: 1024px) {
+  .fx-stack #projects { overflow: clip; }                          /* overflow: hidden would stop position: sticky from working */
+  .loop-stack .loop-viewport { overflow: visible; margin-block: 0; padding-block: 0; -webkit-mask-image: none; mask-image: none; }
+  .loop-stack .loop-btn { display: none; }
+  .stack { display: block; padding-bottom: 8px; }                  /* block flow (not grid), so the sticky range is the whole stack */
+  .stack-card { --k: 0; position: sticky; top: calc(var(--header-h, 64px) + 24px + var(--i, 0) * 18px); flex-direction: row; width: min(100%, 940px); min-height: 300px; margin: 0 auto 28px;
+    transform-origin: 50% 0; transform: scale(calc(1 - var(--k) * .04)); will-change: transform; transition: border-color .25s ease, box-shadow .25s ease; }
+  .stack-card:hover { transform: scale(calc(1 - var(--k) * .04)); }
+  .stack-card::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; background: var(--bg); opacity: calc(var(--k) * .12); }
+  .stack-card .card-media { flex: 0 0 44%; aspect-ratio: auto; }
+  .stack-card .card-body { justify-content: center; gap: 12px; padding: 32px; }
+  .stack-card .card-body h3 { font-size: 1.5rem; }
+  .stack-card .card-body p { -webkit-line-clamp: 4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-ring, .portrait-glare, .portrait-ink, .scroll-progress { display: none !important; }
+  .fx-words .wi { opacity: 1; transform: none; transition: none; }
+  .fx-magnet .btn-primary { transform: none; }
+}

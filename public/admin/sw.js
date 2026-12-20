@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v5';
+const VERSION = 'admin-v6';
 const SHELL = [
   '/admin/', '/admin/offline.html', '/admin/manifest.webmanifest', '/admin/css/admin.css', '/css/site.css', '/js/theme-init.js', '/js/config.js',
   '/js/lib/ui.js', '/js/lib/icons.js', '/admin/vendor/supabase.js', '/admin/vendor/chart.umd.js',

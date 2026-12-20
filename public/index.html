@@ -30,6 +30,7 @@
 <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/js/theme-init.js"></script>
+<link rel="preload" as="image" href="/assets/brand/logo.svg">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/home.css">
 <script type="application/ld+json" data-person>
@@ -43,6 +44,7 @@
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
+<div class="scroll-progress" aria-hidden="true"><span></span></div>
 <header class="site-header" id="site-header"><div class="container header-inner"><a class="brand" href="/"><img src="/assets/brand/logo.svg" width="32" height="32" alt=""><span>Sudeen Jain H R</span></a></div></header>
 
 <main id="main" tabindex="-1">
@@ -62,7 +64,12 @@
           </div>
           <div class="socials" id="hero-socials"></div>
         </div>
-        <div class="portrait-wrap"><div class="portrait"><img id="profile-photo" src="/assets/profile/profile.jpg" width="640" height="800" alt="Portrait of Sudeen Jain H R" fetchpriority="high"></div></div>
+        <div class="portrait-wrap"><div class="portrait-float"><div class="portrait">
+          <span class="portrait-ring" aria-hidden="true"><i></i></span>
+          <img id="profile-photo" src="/assets/profile/profile.jpg" width="640" height="800" alt="Portrait of Sudeen Jain H R" fetchpriority="high">
+          <span class="portrait-glare" aria-hidden="true"><i></i></span>
+          <span class="portrait-ink" aria-hidden="true"><i></i><i></i></span>
+        </div></div></div>
       </div>
       <div class="stats" id="stats"></div>
     </div>

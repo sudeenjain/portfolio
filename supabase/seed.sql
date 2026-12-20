@@ -54,6 +54,7 @@ From training deep learning models to deploying cloud-native applications, I thr
   ('seo_title', 'Sudeen Jain H R | AI/ML Engineer & Python Developer', 'Home page title', 'SEO', 'text', 'Aim for 30–60 characters.', 250),
   ('seo_description', 'Portfolio of Sudeen Jain H R, an AI/ML engineering student at Srinivas University: machine learning projects, Python development, cloud computing, internships, certifications and Credly badges.', 'Home page description', 'SEO', 'textarea', 'Aim for 70–160 characters.', 260),
   ('landing_projects_count', '8', 'Projects in the landing-page carousel', 'Landing page', 'number', '3 to 12. A looping carousel of your most recent projects.', 270),
+  ('intro_enabled', 'true', 'Logo intro animation', 'Landing page', 'toggle', 'On (default): the logo draws itself and flies into the header, once per visit. Off: no intro.', 272),
   ('landing_featured_first', 'false', 'Featured items first on the landing page', 'Landing page', 'toggle', 'Off (default): the landing page shows the most recent items. On: items marked Featured come first.', 275),
   ('landing_certificates_count', '6', 'Certificates on the landing page', 'Landing page', 'number', '3 to 6.', 280),
   ('landing_badges_count', '8', 'Badges in the landing-page carousel', 'Landing page', 'number', '3 to 12. A looping carousel of your most recent badges.', 290),
@@ -63,6 +64,18 @@ From training deep learning models to deploying cloud-native applications, I thr
   ('og_image_url', '/assets/brand/og-image.png', 'Social share image', 'Branding', 'image', '1200 × 630 px.', 330),
   ('analytics_enabled', 'true', 'Collect visitor analytics', 'Analytics', 'toggle', 'Anonymous page views for the dashboard. No cookies, no IP addresses stored.', 340)
 on conflict (key) do update set value = excluded.value, label = excluded.label, section = excluded.section, kind = excluded.kind, help = excluded.help, sort_order = excluded.sort_order;
+
+-- Landing-page motion switches (each effect can be turned off from Admin > Site content > Landing page).
+-- Separate upsert on purpose: it never overwrites `value`, so re-running this seed does not switch an effect back on.
+insert into public.site_settings (key, value, label, section, kind, help, sort_order) values
+  ('fx_hero_reveal', 'true', 'Hero photo: blob reveal on load', 'Landing page', 'toggle', 'The portrait is revealed by organic blobs when the page opens. Off: the photo is simply shown.', 301),
+  ('fx_hero_ring', 'true', 'Hero photo: gradient ring and float', 'Landing page', 'toggle', 'A rotating gradient ring around the portrait, which also floats gently.', 302),
+  ('fx_hero_glare', 'true', 'Hero photo: mouse-follow glare', 'Landing page', 'toggle', 'A soft highlight that follows the pointer over the portrait (desktop with a mouse only).', 303),
+  ('fx_scroll_progress', 'true', 'Scroll progress bar', 'Landing page', 'toggle', 'A thin gradient bar at the very top that fills as you scroll.', 304),
+  ('fx_heading_words', 'true', 'Word-by-word heading reveals', 'Landing page', 'toggle', 'Section headings appear one word at a time as they scroll into view.', 305),
+  ('fx_project_stack', 'true', 'Projects: sticky stacked cards (desktop)', 'Landing page', 'toggle', 'On desktop the projects stack on top of each other as you scroll. Phones and tablets keep the looping carousel.', 306),
+  ('fx_magnetic_buttons', 'true', 'Magnetic primary buttons (desktop)', 'Landing page', 'toggle', 'Primary buttons lean toward the pointer (desktop with a mouse only).', 307)
+on conflict (key) do update set label = excluded.label, section = excluded.section, kind = excluded.kind, help = excluded.help, sort_order = excluded.sort_order;
 
 -- skills
 insert into public.skills (name, category, sort_order) values

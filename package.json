@@ -6,10 +6,14 @@
   "scripts": {
     "dev": "npx serve public -l 3000",
     "build": "node tools/build-seo.js",
-    "vendor": "node tools/vendor.js"
+    "vendor": "node tools/vendor.js",
+    "test:e2e": "playwright test"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@supabase/supabase-js": "^2.45.0",
     "chart.js": "^4.4.0",
     "esbuild": "^0.25.0"

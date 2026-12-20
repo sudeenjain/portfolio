@@ -3,13 +3,20 @@ import { initContactForm } from '../lib/contact.js';
 import { load, pickLanding, recent, toNumber } from '../lib/data.js';
 import { icon, socialIcon } from '../lib/icons.js';
 import { openModal } from '../lib/modal.js';
-import { addTopButton, initDots, initPointerFx, initScrollFx, renderLoop, renderMarquee, setStat } from '../lib/fx.js';
+import { addTopButton, applyFx, initDots, initFx, initMagnet, initPointerFx, initScrollFx, refreshHeadings, renderLoop, renderMarquee, renderStack, setStat, stackActive } from '../lib/fx.js';
 import { badgeCard, badgeModal, certCard, certModal, experienceItem, experienceModal, projectCard, projectModal, skeletonCards } from '../lib/render.js';
 import { track } from '../lib/track.js';
 import { $, $$, clamp, esc, richText, safeUrl } from '../lib/ui.js';
 
+let introMod;
+// Opening animation (only when theme-init.js decided so); started before the data loads so it never waits for the network.
+if (document.documentElement.classList.contains('intro-on')) import('../lib/intro.js').then((m) => { introMod = m; return m.runIntro(); }).catch(() => document.documentElement.classList.remove('intro-on'));
+
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const { state, onChange } = await bootPage({ home: true });
+applyFx(state.settings);        // per-effect admin switches (Landing page) + prefers-reduced-motion -> classes on <html>
+// Admin switch (Landing page > Logo intro): remembered so the next visit skips it before first paint.
+try { const off = ['false', false, 'off', '0'].includes(state.settings.intro_enabled); off ? localStorage.setItem('sj_intro_off', '1') : localStorage.removeItem('sj_intro_off'); if (off) introMod?.skipIntro(); } catch (e) { /* storage blocked */ }
 const counts = {};
 const data = {};
 let rolesTimer;
@@ -32,6 +39,7 @@ function applySettings() {
     }
   }
   $$('[data-viewall]').forEach((a) => { a.firstChild.textContent = (s.view_all_label || 'View all') + ' '; });
+  refreshHeadings();              // the text slots above replaced the headings' words: split them again
 }
 
 /* ---------- profile slots ---------- */
@@ -94,7 +102,8 @@ function renderSection(name) {
   const list = cfg.pick ? pickLanding(sorted, max, featuredFirst) : sorted.slice(0, max);
   const el = $(cfg.slot);
   const html = list.map((r) => cfg.card(r, { eager: false })).join('');
-  if (cfg.loop && list.length) renderLoop(el, html);
+  if (name === 'projects' && list.length && stackActive()) renderStack(el, html);      // desktop: sticky stacked cards
+  else if (cfg.loop && list.length) renderLoop(el, html);                              // phones/tablets (or effect off): looping carousel
   else el.innerHTML = list.length ? html : '<div class="empty"><h3>Nothing here yet</h3></div>';
   $(`#${name} [data-viewall]`).hidden = rows.length <= list.length;
   observeReveals(el);
@@ -143,9 +152,10 @@ for (const name of Object.keys(sections)) {
 settle.push(load('skills', renderSkills).catch(() => { $('#skills-grid').innerHTML = '<div class="error-box" role="alert"><span>Could not load skills.</span></div>'; }));
 
 applySettings(); applyProfile(); initContactForm($('#contact-form'));
-onChange(() => { applySettings(); applyProfile(); Object.keys(sections).forEach(renderSection); });
+onChange(() => { applyFx(state.settings); applySettings(); applyProfile(); Object.keys(sections).forEach(renderSection); });
+initFx(() => state.settings, () => { if (data.projects) renderSection('projects'); });   // motion preference / desktop breakpoint changes
 observeReveals();
-initScrollFx(); initPointerFx();
+initScrollFx(); initPointerFx(); initMagnet();
 addTopButton(icon('arrow-up'));
 initDots([['about', 'About'], ['skills', 'Skills'], ['projects', 'Projects'], ['experience', 'Experience'], ['certificates', 'Certificates'], ['badges', 'Badges'], ['contact', 'Contact']]);
 Promise.allSettled(settle).then(markReady);
