@@ -9,8 +9,8 @@ initListing({
   chips: { label: 'Issuer', get: (b) => b.issuer },
   select: { label: 'Skill', get: (b) => b.skills || [] },
   sorts: [
-    { id: 'order', label: 'My order', fn: () => 0 },
-    { id: 'newest', label: 'Newest issued', fn: (a, b) => (b.issued_on || '').localeCompare(a.issued_on || '') },
+    { id: 'recent', label: 'Most recent first', fn: () => 0 },
+    { id: 'oldest', label: 'Oldest first', fn: (a, b) => (a.issued_on || '9').localeCompare(b.issued_on || '9') },
     { id: 'az', label: 'A → Z', fn: (a, b) => a.name.localeCompare(b.name) },
   ],
   card: badgeCard, modal: badgeModal, modalWide: true, trackType: 'badge_view',

@@ -1,6 +1,6 @@
 // Generic listing page: search, filter chips, secondary select, sort, skeletons, empty state, detail modal, URL state.
+import { load, recent } from './data.js';
 import { track } from './track.js';
-import { load } from './data.js';
 import { icon } from './icons.js';
 import { openModal } from './modal.js';
 import { observeReveals, markReady } from './layout.js';
@@ -113,7 +113,7 @@ export function initListing(cfg) {
   /* data */
   let first = true;
   const onData = (rows) => {
-    state.items = rows;
+    state.items = recent(cfg.source, rows);
     buildFilters(); render();
     if (first) {
       first = false;

@@ -7,7 +7,7 @@ import { busy, fail, toast } from '../ui.js';
 const toDef = (r) => ({
   key: r.key, label: r.label || r.key, help: r.help,
   type: { text: 'text', textarea: 'textarea', number: 'number', toggle: 'toggle', image: 'image', url: 'url' }[r.kind] || 'text',
-  folder: 'site', maxDim: 1200, nullable: false, ...(r.kind === 'number' ? { min: 1, maxValue: 6 } : {}),
+  folder: 'site', maxDim: 1200, nullable: false, ...(r.kind === 'number' ? { min: 1, maxValue: /^landing_(projects|badges)_count$/.test(r.key) ? 12 : 6 } : {}),
 });
 
 export async function viewContent(el, { sections: only, title = 'Site content', subtitle = 'Edit every text on the public site. Changes appear immediately; no redeploy needed.' } = {}) {

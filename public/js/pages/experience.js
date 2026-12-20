@@ -9,8 +9,7 @@ initListing({
   chips: { label: 'Type', get: (e) => e.kind },
   select: { label: 'Technology', get: (e) => e.tech || [] },
   sorts: [
-    { id: 'order', label: 'My order', fn: () => 0 },
-    { id: 'newest', label: 'Most recent', fn: (a, b) => (b.start_date || '').localeCompare(a.start_date || '') },
+    { id: 'recent', label: 'Most recent first', fn: () => 0 },
     { id: 'az', label: 'A → Z', fn: (a, b) => a.role.localeCompare(b.role) },
   ],
   card: experienceItem, modal: experienceModal,

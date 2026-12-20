@@ -62,7 +62,7 @@
           </div>
           <div class="socials" id="hero-socials"></div>
         </div>
-        <div class="portrait-wrap"><div class="portrait"><img id="profile-photo" src="/assets/profile/profile.jpg" width="640" height="800" alt="Portrait of Sudeen Jain H R" fetchpriority="high"><div class="orbit" id="orbit" aria-hidden="true"></div></div></div>
+        <div class="portrait-wrap"><div class="portrait"><img id="profile-photo" src="/assets/profile/profile.jpg" width="640" height="800" alt="Portrait of Sudeen Jain H R" fetchpriority="high"></div></div>
       </div>
       <div class="stats" id="stats"></div>
     </div>
@@ -94,7 +94,11 @@
     <div class="container">
       <div class="section-head reveal"><div data-num="03"><p class="eyebrow">Work</p><h2 id="projects-title" data-s="projects_title">Projects</h2><p data-s="projects_subtitle">A selection of AI/ML apps, web tools and client websites I have built.</p></div>
         <a class="btn btn-ghost view-all" data-viewall href="/projects/"><span>View all </span>→</a></div>
-      <div class="cards" id="projects-grid"></div>
+      <div class="loop reveal" data-loop role="region" aria-roledescription="carousel" aria-label="Recent projects">
+        <div class="loop-viewport" id="projects-grid"></div>
+        <button class="loop-btn prev" type="button" data-loop-prev aria-label="Previous projects"></button>
+        <button class="loop-btn next" type="button" data-loop-next aria-label="Next projects"></button>
+      </div>
     </div>
   </section>
 
@@ -118,7 +122,11 @@
     <div class="container">
       <div class="section-head reveal"><div data-num="06"><p class="eyebrow">Credentials</p><h2 id="badges-title" data-s="badges_title">Badges</h2><p data-s="badges_subtitle">Verified digital credentials.</p></div>
         <a class="btn btn-ghost view-all" data-viewall href="/badges/"><span>View all </span>→</a></div>
-      <div class="cards cards-badges" id="badges-grid"></div>
+      <div class="loop reveal" data-loop role="region" aria-roledescription="carousel" aria-label="Recent badges">
+        <div class="loop-viewport" id="badges-grid"></div>
+        <button class="loop-btn prev" type="button" data-loop-prev aria-label="Previous badges"></button>
+        <button class="loop-btn next" type="button" data-loop-next aria-label="Next badges"></button>
+      </div>
     </div>
   </section>
 

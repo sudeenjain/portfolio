@@ -9,9 +9,9 @@ initListing({
   chips: { label: 'Category', get: (p) => p.category },
   select: { label: 'Technology', get: (p) => p.tech || [] },
   sorts: [
-    { id: 'featured', label: 'Featured first', fn: (a, b) => 0 },
-    { id: 'newest', label: 'Newest added', fn: (a, b) => b.created_at.localeCompare(a.created_at) },
-    { id: 'oldest', label: 'Oldest added', fn: (a, b) => a.created_at.localeCompare(b.created_at) },
+    { id: 'recent', label: 'Most recent first', fn: () => 0 },
+    { id: 'featured', label: 'Featured first', fn: (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) },
+    { id: 'oldest', label: 'Oldest first', fn: (a, b) => (a.project_date || a.created_at || '').localeCompare(b.project_date || b.created_at || '') },
     { id: 'az', label: 'A → Z', fn: (a, b) => a.title.localeCompare(b.title) },
   ],
   card: projectCard, modal: projectModal, trackType: 'project_view',

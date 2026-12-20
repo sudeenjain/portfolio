@@ -65,12 +65,6 @@ export function renderMarquee(names) {
   }).join('');
 }
 
-/** Decorative chips floating around the portrait, taken from the first skills. */
-export function renderOrbit(names) {
-  const el = $('#orbit');
-  if (el) el.innerHTML = names.slice(0, 3).map((n) => `<span>${esc(n)}</span>`).join('');
-}
-
 /** Animated number. Re-renders (data refresh) just update the text instead of replaying the animation. */
 const counted = new WeakSet();
 const pending = new Set();
@@ -126,4 +120,90 @@ export function addTopButton(iconHtml) {
   const a = document.createElement('a');
   a.className = 'icon-btn fab-top'; a.href = '#top'; a.setAttribute('aria-label', 'Back to top'); a.innerHTML = iconHtml;
   document.body.appendChild(a);
+}
+
+/* ---------------------------------------------------------------------------
+   Looping carousel (projects, badges): auto-scrolls slowly, pauses on hover/touch/focus, can be swiped,
+   dragged with the wheel or moved with the arrow buttons. Layout is [clone set][real set][clone set];
+   when the view gets near either end it is silently moved by one set, so the loop never ends.
+   --------------------------------------------------------------------------- */
+const loops = new WeakMap();
+const sources = new Map();          // viewport -> { html, auto } so a resize can rebuild the loop for the new width
+let lastW = innerWidth, resizeTimer;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (innerWidth === lastW) return; lastW = innerWidth; sources.forEach((v, el) => renderLoop(el, v.html, v)); }, 250);
+});
+
+export function renderLoop(viewport, html, { auto = true } = {}) {
+  const wrap = viewport.closest('.loop');
+  sources.set(viewport, { html, auto });
+  loops.get(viewport)?.stop();
+  viewport.innerHTML = `<div class="loop-track">${html.replaceAll(' reveal"', '"')}</div>`;
+  wrap?.classList.remove('loop-static');
+  if (!auto) { wrap?.classList.add('loop-static'); return; }
+  const ctl = setupLoop(viewport, wrap);
+  loops.set(viewport, ctl);
+}
+
+function setupLoop(el, wrap) {
+  const track = el.firstElementChild;
+  const real = [...track.children];
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+  const period = () => track.scrollWidth + gap;
+  const cw = () => el.clientWidth;
+  const P = period();
+  if (!real.length || P < cw() * 1.05 + gap) { wrap?.classList.add('loop-static'); return { stop() {} }; }
+
+  const clone = (c) => { const k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.querySelectorAll('a,button').forEach((x) => { x.tabIndex = -1; }); return k; };
+  track.prepend(...real.map(clone));
+  track.append(...real.map(clone));
+  const max = () => track.scrollWidth - cw();
+  let pos = P, written = P, hold = 0, hovering = false, visible = false, raf = 0, last = 0, stopped = false;
+  el.scrollLeft = P;
+  const hasRealtime = !reduce();
+  const pause = (ms = 2500) => { hold = performance.now() + ms; };
+
+  const recentre = () => {
+    const sl = el.scrollLeft;
+    if (sl < cw() * 0.5) { el.scrollLeft = sl + P; pos = el.scrollLeft; written = pos; }
+    else if (sl > max() - cw() * 0.5) { el.scrollLeft = sl - P; pos = el.scrollLeft; written = pos; }
+  };
+  const onScroll = () => {
+    if (Math.abs(el.scrollLeft - written) > 2) { pos = el.scrollLeft; written = pos; pause(); }   // the user moved it
+    recentre();
+  };
+  const tick = (now) => {
+    raf = 0;
+    if (stopped || !visible || document.hidden) return;
+    const dt = Math.min(64, now - (last || now)); last = now;
+    if (!hovering && now > hold && hasRealtime) {
+      pos += (matchMedia('(max-width: 767px)').matches ? 30 : 38) * dt / 1000;
+      el.scrollLeft = pos; written = el.scrollLeft;
+      if (Math.abs(written - pos) > 3) pos = written;
+      recentre();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (!raf && !stopped) { last = 0; raf = requestAnimationFrame(tick); } };
+
+  const on = (t, e, f, o) => { t.addEventListener(e, f, o); offs.push(() => t.removeEventListener(e, f, o)); };
+  const offs = [];
+  on(el, 'scroll', onScroll, { passive: true });
+  on(el, 'pointerenter', (e) => { if (e.pointerType === 'mouse') hovering = true; });
+  on(el, 'pointerleave', () => { hovering = false; pause(800); });
+  on(el, 'pointerdown', () => pause(5000), { passive: true });
+  on(el, 'touchstart', () => pause(5000), { passive: true });
+  on(el, 'wheel', () => pause(3000), { passive: true });
+  on(el, 'focusin', () => { hovering = true; });
+  on(el, 'focusout', () => { hovering = false; pause(1500); });
+  on(document, 'visibilitychange', kick);
+  const step = () => (real[0].getBoundingClientRect().width + gap);
+  const go = (dir) => () => { pause(5000); el.scrollBy({ left: dir * step(), behavior: reduce() ? 'auto' : 'smooth' }); };
+  const prev = wrap?.querySelector('[data-loop-prev]'), next = wrap?.querySelector('[data-loop-next]');
+  if (prev) on(prev, 'click', go(-1));
+  if (next) on(next, 'click', go(1));
+  const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) kick(); });
+  io.observe(el);
+  return { stop() { stopped = true; cancelAnimationFrame(raf); offs.forEach((f) => f()); io.disconnect(); } };
 }

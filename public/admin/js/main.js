@@ -121,9 +121,17 @@ async function start() {
   let admin;
   try { admin = await isAdmin(); }
   catch (e) {
+    // Tell the real reason instead of always blaming the connection (the usual first-run cause is the SQL not being run yet).
+    const missing = /PGRST20[25]|42883|schema cache|could not find the function|does not exist/i.test(`${e.code} ${e.message}`);
+    const denied = /42501|permission denied/i.test(`${e.code} ${e.message}`);
+    const [title, hint] = e.network ? ['Can’t reach the server', 'Check your connection. You are still signed in.']
+      : missing ? ['Database isn’t set up yet', 'You are signed in, but the admin tables are missing. In Supabase → SQL Editor run supabase/schema.sql, storage-policies.sql, vault.sql, seed.sql, then make-admin.sql (SETUP.md §1).']
+      : denied ? ['Database permissions missing', 'Re-run supabase/schema.sql in the Supabase SQL Editor, then make-admin.sql.']
+      : ['Couldn’t verify admin access', 'Check that SUPABASE_URL and the anon key in js/config.js belong to the project where you ran the SQL.'];
     show('boot');
-    $('boot').innerHTML = `<img src="/assets/brand/logo.svg" width="56" height="56" alt=""><h1>Can’t reach the server</h1><p class="muted">Check your connection. You are still signed in.</p><p><button class="btn btn-primary" id="retry" type="button">Retry</button></p>`;
+    $('boot').innerHTML = `<img src="/assets/brand/logo.svg" width="56" height="56" alt=""><h1>${title}</h1><p class="muted">${hint}</p><p class="muted"><small>${esc(e.message)}</small></p><p><button class="btn btn-primary" id="retry" type="button">Retry</button> <button class="btn btn-ghost" id="boot-out" type="button">Sign out</button></p>`;
     $('retry').onclick = () => location.reload();
+    $('boot-out').onclick = async () => { await signOut(); location.reload(); };
     return;
   }
   if (!admin) { await signOut(); return showLogin('This account does not have admin access.'); }

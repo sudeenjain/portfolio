@@ -9,7 +9,7 @@ export const lockRemaining = () => Math.max(0, read().until - Date.now());
 
 export async function isAdmin() {
   const { data, error } = await sb.rpc('is_admin');
-  if (error) { const e = new Error(error.message); e.network = !error.code && /fetch|network/i.test(error.message); throw e; }
+  if (error) { const e = new Error(error.message); e.network = !error.code && /fetch|network/i.test(error.message); e.code = error.code || ''; throw e; }
   return data === true;
 }
 

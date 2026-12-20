@@ -1,9 +1,9 @@
 import { bootPage, markReady, observeReveals } from '../lib/layout.js';
 import { initContactForm } from '../lib/contact.js';
-import { load, pickLanding, toNumber } from '../lib/data.js';
+import { load, pickLanding, recent, toNumber } from '../lib/data.js';
 import { icon, socialIcon } from '../lib/icons.js';
 import { openModal } from '../lib/modal.js';
-import { addTopButton, initDots, initPointerFx, initScrollFx, renderMarquee, renderOrbit, setStat } from '../lib/fx.js';
+import { addTopButton, initDots, initPointerFx, initScrollFx, renderLoop, renderMarquee, setStat } from '../lib/fx.js';
 import { badgeCard, badgeModal, certCard, certModal, experienceItem, experienceModal, projectCard, projectModal, skeletonCards } from '../lib/render.js';
 import { track } from '../lib/track.js';
 import { $, $$, clamp, esc, richText, safeUrl } from '../lib/ui.js';
@@ -44,7 +44,7 @@ function applyProfile() {
   const resume = safeUrl(p.resume_url);
   $$('[data-resume]').forEach((a) => {
     a.hidden = !resume;
-    if (resume) { a.href = resume; a.setAttribute('download', ''); a.querySelector('span').textContent = state.settings.resume_label || 'Download resume'; }
+    if (resume) { a.href = resume; a.setAttribute('download', ''); const sp = a.querySelector('span'); if (sp) sp.textContent = state.settings.resume_label || 'Download resume'; }
   });
   $('#hero-socials').innerHTML = (p.socials || []).filter((x) => safeUrl(x.url))
     .map((x) => `<a class="icon-btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.label)}">${icon(socialIcon(x))}</a>`).join('');
@@ -78,9 +78,9 @@ function renderStats() {
 
 /* ---------- sections ---------- */
 const sections = {
-  projects:     { slot: '#projects-grid', limit: 'landing_projects_count', pick: true, card: projectCard, modal: projectModal, id: 'slug', track: 'project_view', def: 6 },
+  projects:     { slot: '#projects-grid', limit: 'landing_projects_count', pick: true, card: projectCard, modal: projectModal, id: 'slug', track: 'project_view', def: 8, loop: true },
   certificates: { slot: '#certificates-grid', limit: 'landing_certificates_count', pick: true, card: certCard, modal: certModal, wide: true, id: 'id', track: 'certificate_view', def: 6 },
-  badges:       { slot: '#badges-grid', limit: 'landing_badges_count', card: badgeCard, modal: badgeModal, wide: true, id: 'id', track: 'badge_view', def: 6 },
+  badges:       { slot: '#badges-grid', limit: 'landing_badges_count', card: badgeCard, modal: badgeModal, wide: true, id: 'id', track: 'badge_view', def: 8, loop: true },
   experience:   { slot: '#experience-grid', limit: 'landing_experience_count', card: experienceItem, modal: experienceModal, id: 'id', def: 3 },
 };
 
@@ -88,10 +88,14 @@ function renderSection(name) {
   const cfg = sections[name], rows = data[name];
   if (!rows) return;
   counts[name] = rows.length;
-  const max = clamp(toNumber(state.settings[cfg.limit], cfg.def), name === 'experience' ? 1 : 3, 6);
-  const list = cfg.pick ? pickLanding(rows, max) : rows.slice(0, max);
+  const max = clamp(toNumber(state.settings[cfg.limit], cfg.def), name === 'experience' ? 1 : 3, cfg.loop ? 12 : 6);
+  const sorted = recent(name, rows);
+  const featuredFirst = [true, 'true'].includes(state.settings.landing_featured_first);
+  const list = cfg.pick ? pickLanding(sorted, max, featuredFirst) : sorted.slice(0, max);
   const el = $(cfg.slot);
-  el.innerHTML = list.length ? list.map((r, i) => cfg.card(r, { eager: false })).join('') : '<div class="empty"><h3>Nothing here yet</h3></div>';
+  const html = list.map((r) => cfg.card(r, { eager: false })).join('');
+  if (cfg.loop && list.length) renderLoop(el, html);
+  else el.innerHTML = list.length ? html : '<div class="empty"><h3>Nothing here yet</h3></div>';
   $(`#${name} [data-viewall]`).hidden = rows.length <= list.length;
   observeReveals(el);
   renderStats();
@@ -104,7 +108,7 @@ function renderSkills(rows) {
     || '<div class="empty"><h3>Nothing here yet</h3></div>';
   observeReveals($('#skills-grid'));
   const names = rows.map((r) => r.name);
-  renderMarquee(names); renderOrbit(names);
+  renderMarquee(names);
 }
 
 /* ---------- modal opening (event delegation across all sections) ---------- */
@@ -124,8 +128,11 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- boot ---------- */
+$$('[data-loop-prev]').forEach((b) => { b.innerHTML = icon('arrow-right'); });
+$$('[data-loop-next]').forEach((b) => { b.innerHTML = icon('arrow-right'); });
 for (const [name, cfg] of Object.entries(sections)) {
-  $(cfg.slot).innerHTML = name === 'experience' ? `<div class="cards">${skeletonCards(3)}</div>` : skeletonCards(name === 'badges' ? 6 : 6, name === 'badges' ? 'badge' : name === 'certificates' ? 'cert' : 'project');
+  const sk = name === 'experience' ? `<div class="cards">${skeletonCards(3)}</div>` : skeletonCards(6, name === 'badges' ? 'badge' : name === 'certificates' ? 'cert' : 'project');
+  if (cfg.loop) renderLoop($(cfg.slot), sk, { auto: false }); else $(cfg.slot).innerHTML = sk;
 }
 const settle = [];
 for (const name of Object.keys(sections)) {

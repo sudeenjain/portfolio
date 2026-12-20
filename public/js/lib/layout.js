@@ -15,10 +15,13 @@ function renderHeader(profile, settings, isHome) {
   const links = (isHome ? HOME_NAV : PAGE_NAV)
     .map(([label, href]) => `<a href="${href}"${!isHome && location.pathname.startsWith(href) && href !== '/' ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const name = esc(profile?.full_name || 'Sudeen Jain H R');
+  const resume = safeUrl(profile?.resume_url);
+  const socials = (profile?.socials || []).filter((x) => safeUrl(x.url)).map((x) => `<a class="icon-btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.label)}">${icon(socialIcon(x))}</a>`).join('');
+  const extra = `<div class="nav-extra"><a class="btn btn-primary" href="${isHome ? '#contact' : '/#contact'}">Let's talk</a>${resume ? `<a class="btn btn-ghost" href="${esc(resume)}" download data-resume>Resume</a>` : ''}<div class="socials">${socials}</div></div>`;
   $('#site-header').innerHTML = `
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="${name} – home"><img src="${esc(safeUrl(settings.logo_url) || '/assets/brand/logo.svg')}" width="32" height="32" alt=""><span>${name}</span></a>
-      <nav id="primary-nav" class="nav" aria-label="Primary">${links}</nav>
+      <nav id="primary-nav" class="nav" aria-label="Primary">${links}${extra}</nav>
       <div class="header-actions">
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch colour theme"></button>
         <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">${icon('menu')}</button>
@@ -27,10 +30,20 @@ function renderHeader(profile, settings, isHome) {
     <div class="progress" aria-hidden="true"><span></span></div>`;
 
   const nav = $('#primary-nav'), toggle = $('#nav-toggle');
-  const setMenu = (open) => { nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); toggle.innerHTML = icon(open ? 'x' : 'menu'); toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
+  document.querySelector('.nav-scrim')?.remove();
+  const scrim = document.createElement('div');
+  scrim.className = 'nav-scrim'; scrim.hidden = true; scrim.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(scrim);
+  const setMenu = (open) => {
+    nav.classList.toggle('open', open); scrim.hidden = !open;
+    document.documentElement.classList.toggle('nav-open', open);
+    toggle.setAttribute('aria-expanded', String(open)); toggle.innerHTML = icon(open ? 'x' : 'menu'); toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
   toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  scrim.addEventListener('click', () => setMenu(false));
   nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); toggle.focus(); } });
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
 
   const themeBtn = $('#theme-toggle');
   const paint = () => {

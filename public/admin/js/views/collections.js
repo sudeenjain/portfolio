@@ -5,6 +5,7 @@ import { mountCrud } from '../crud.js';
 const common = (nounFolder) => ({ folder: nounFolder });
 
 export const projects = {
+  recentOrder: true,
   table: 'projects', title: 'Projects', noun: 'project', subtitle: 'New projects appear first. Feature 3 to 6 to control the landing page.', hasFeatured: true,
   thumb: (r) => r.cover_url, rowTitle: (r) => r.title, rowSub: (r) => `${r.category} · ${(r.tech || []).slice(0, 4).join(', ')}`,
   search: (r) => [r.title, r.summary, r.category, ...(r.tech || [])].join(' '), imageKeys: ['cover_url', 'gallery'],
@@ -28,6 +29,7 @@ export const projects = {
 };
 
 export const certificates = {
+  recentOrder: true,
   table: 'certificates', title: 'Certificates', noun: 'certificate', subtitle: 'Newest additions come first. Drag to reorder.', hasFeatured: true,
   thumb: (r) => r.image_url, rowTitle: (r) => r.title, rowSub: (r) => [r.issuer, fmtDate(r.issued_on, r.date_precision)].filter(Boolean).join(' · '),
   tags: (r) => [`<span class="chip">${r.category.replace(/</g, '&lt;')}</span>`], search: (r) => [r.title, r.issuer, r.category].join(' '), imageKeys: ['image_url'],
@@ -47,6 +49,7 @@ export const certificates = {
 };
 
 export const badges = {
+  recentOrder: true,
   table: 'badges', title: 'Badges', noun: 'badge', subtitle: 'Credly and other digital badges. The landing page shows the first few in your order.',
   thumb: (r) => r.image_url, rowTitle: (r) => r.name, rowSub: (r) => [r.issuer, fmtDate(r.issued_on, r.date_precision)].filter(Boolean).join(' · '),
   search: (r) => [r.name, r.issuer, ...(r.skills || [])].join(' '), imageKeys: ['image_url'],
@@ -65,6 +68,7 @@ export const badges = {
 };
 
 export const experience = {
+  recentOrder: true,
   table: 'experience', title: 'Experience', noun: 'experience', subtitle: 'Internships and work. Newest additions come first.',
   thumb: (r) => r.image_url, rowTitle: (r) => r.role, rowSub: (r) => [r.company, fmtPeriod(r)].filter(Boolean).join(' · '),
   search: (r) => [r.role, r.company, ...(r.tech || [])].join(' '), imageKeys: ['image_url'],

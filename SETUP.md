@@ -121,6 +121,7 @@ Local dev: `npm run dev` (static server), `npm run build`.
   unattended phone. It is a UI barrier; the real protection is RLS plus your device lock. Keep a screen lock on the phone.
 - Not end-to-end encrypted: files are encrypted at rest by Supabase, but the project owner/Supabase can technically access them.
   For extremely sensitive originals (e.g. identity numbers), consider whether they belong online at all.
+- Add up to 20 files at once, name each one, and put them in a category. Categories are yours: pick an existing one or choose *＋ New category…* (for example `10th`, `Marks card`). The chips above the list filter by category (with counts), and **Rename** on a chip renames it for every document in it. Spelling is merged, so `marks card` and `Marks Card` stay one category.
 - Limits: 25 MB per file; PDF, JPG/PNG/WebP/GIF/HEIC, Word, Excel, PowerPoint, TXT, CSV. Images are stored as-is (no compression).
 
 **Enforced by the database (cannot be bypassed from the browser):**
@@ -179,7 +180,7 @@ Local dev: `npm run dev` (static server), `npm run build`.
 - [ ] No credentials appear in localStorage or the network log other than the Supabase token request.
 
 **Private docs**
-- [ ] Open Private docs: it asks for your password; a wrong one is refused. Unlock, add a PDF and a photo (use *Take photo* on the phone).
+- [ ] Open Private docs: it asks for your password; a wrong one is refused. Unlock, add several files at once (use *Take photo* on the phone) into a new category, then filter by that category chip.
 - [ ] View the image, open the PDF, download both (original file names), rename one, delete one.
 - [ ] In a private window, `GET <supabase-url>/storage/v1/object/public/vault/<path>` returns an error, and `GET /rest/v1/private_docs` with only the anon key returns 401/`[]`.
 - [ ] Close and reopen the installed app: the vault is locked again.
@@ -206,7 +207,20 @@ Local dev: `npm run dev` (static server), `npm run build`.
 
 ---
 
-## 6. Landing-page motion (what to know)
+## 6. Ordering: most recent first
+
+Everywhere on the public site (landing page and the `/projects`, `/certificates`, `/badges`, `/experience` pages) items are shown
+**most recent first**: experience marked *Currently ongoing* is on top, then by end/start date; certificates and badges by *Issued on*;
+projects by *Project date* (or the day you added them). The landing page shows only the latest few (certificates 3–6, experience 1–6;
+projects and badges are looping carousels of 3–12, default 8 — all set in Site content → Landing page) with a **View all →** button to the full page. Items without a date go after dated ones, in your drag order,
+so **set the dates** (and tick *Currently ongoing* for what you are doing now). In Site content → Landing page you can switch on
+*Featured items first* to show your Featured picks instead of the latest.
+
+## 7. Logo and icons
+
+The logo is your SJ monogram, traced to a vector (`public/assets/brand/logo.svg`) and used for the header, favicon set, Apple/PWA icons (site and admin) and the social preview image.
+
+## 8. Landing-page motion (what to know)
 
 `public/css/home.css` and `public/js/lib/fx.js` hold all landing-page effects (aurora background, parallax hero, floating skill chips,
 skill tickers, count-up stats, scroll-drawn timeline, card spotlight, side dots, back-to-top). They are decorative only,

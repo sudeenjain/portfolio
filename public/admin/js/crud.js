@@ -40,9 +40,10 @@ export async function mountCrud(el, cfg) {
     const q = query.toLowerCase();
     const list = q ? items.filter((r) => cfg.search(r).toLowerCase().includes(q)) : items;
     rowsEl.innerHTML = list.length ? list.map(row).join('') : `<div class="empty"><h3>${q ? 'No matches' : `No ${esc(cfg.noun)}s yet`}</h3><p>${q ? 'Try another search.' : `Use “Add ${esc(cfg.noun)}” to create the first one.`}</p></div>`;
-    const featured = items.filter((r) => r.featured && r.published).length;
-    hint.className = 'hint' + (cfg.hasFeatured && (featured < 3 || featured > 6) ? ' warn' : '');
-    hint.textContent = (cfg.hasFeatured ? `${featured} featured on the landing page (it shows 3 to 6; fewer are topped up automatically). ` : '') + (q ? 'Clear the search to reorder.' : 'Drag the handle to reorder: the first item is shown first on the site.');
+    hint.className = 'hint';
+    hint.textContent = cfg.recentOrder
+      ? 'The site shows the most recent first (by date; the current one on top). Set the date on each item. The drag order only breaks ties and undated items.' + (q ? ' Clear the search to reorder.' : '')
+      : (q ? 'Clear the search to reorder.' : 'Drag the handle to reorder: the first item is shown first on the site.');
   }
 
   async function load() {

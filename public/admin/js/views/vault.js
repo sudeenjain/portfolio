@@ -19,6 +19,12 @@ const EXT = {
 };
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*,application/pdf';
 const OK_MIME = new Set(Object.values(EXT));
+const MAX_FILES = 20;
+const NEW_CAT = '__new__';
+const ci = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
+const cleanCat = (v) => v.replace(/\s+/g, ' ').trim().slice(0, 40);
+/** Reuse the exact spelling of an existing category (so "marks card" and "Marks card" never become two). */
+const canonCat = (v, known) => { const c = cleanCat(v) || 'Other'; return known.find((k) => ci(k, c)) || c; };
 
 /* ---------- lock state (memory only: closing or reloading the app locks it) ---------- */
 let unlocked = false, lastActive = 0, hiddenAt = 0, repaint = null;
@@ -80,18 +86,32 @@ export async function viewVault(el) {
   async function paintVault() {
     el.innerHTML = `<div class="view-head"><div><h1>Private docs</h1><p>Stored in a private bucket. Only you can open them.</p></div>
       <div class="actions"><button class="btn btn-ghost" type="button" data-lock>${icon('lock', { size: 16 })} Lock</button>
-      <button class="btn btn-primary" type="button" data-add>${icon('plus', { size: 18 })} Add document</button></div></div>
-      <div class="toolbar-admin"><div class="search">${icon('search')}<input type="search" placeholder="Search documents…" aria-label="Search documents" data-q></div>
-        <select class="field vault-cat" aria-label="Filter by category" data-cat><option value="">All categories</option></select></div>
+      <button class="btn btn-primary" type="button" data-add>${icon('plus', { size: 18 })} Add documents</button></div></div>
+      <div class="toolbar-admin"><div class="search">${icon('search')}<input type="search" placeholder="Search documents…" aria-label="Search documents" data-q></div></div>
+      <div class="vault-cats" role="group" aria-label="Filter by category" data-cats></div>
       <div class="rows vault-list" data-rows aria-busy="true"></div>`;
-    const rowsEl = el.querySelector('[data-rows]'), catSel = el.querySelector('[data-cat]');
+    const rowsEl = el.querySelector('[data-rows]'), catsEl = el.querySelector('[data-cats]');
+
+    /** Categories in use (with counts), most used first. */
+    const usedCats = () => {
+      const m = new Map();
+      docs.forEach((d) => { const k = [...m.keys()].find((x) => ci(x, d.category)) || d.category; m.set(k, (m.get(k) || 0) + 1); });
+      return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    };
+    const knownCats = () => {
+      const used = usedCats().map(([c]) => c);
+      return [...used, ...CATEGORIES.filter((c) => !used.some((u) => ci(u, c)))];
+    };
 
     const draw = () => {
       rowsEl.setAttribute('aria-busy', 'false');
-      const cats = [...new Set(docs.map((d) => d.category))].sort();
-      catSel.innerHTML = '<option value="">All categories</option>' + cats.map((c) => `<option${c === cat ? ' selected' : ''}>${esc(c)}</option>`).join('');
+      const used = usedCats();
+      if (cat && !used.some(([c]) => ci(c, cat))) cat = '';            // the chosen category no longer exists (renamed / emptied)
+      catsEl.innerHTML = docs.length ? [`<button type="button" class="chip-btn" data-cat="" aria-pressed="${!cat}">All <small>${docs.length}</small></button>`,
+        ...used.map(([c, n]) => `<button type="button" class="chip-btn" data-cat="${esc(c)}" aria-pressed="${ci(c, cat)}">${esc(c)} <small>${n}</small></button>`),
+        cat ? `<button type="button" class="chip-btn ghost" data-rename>${icon('edit', { size: 14 })} Rename “${esc(cat)}”</button>` : ''].join('') : '';
       const q = query.toLowerCase();
-      const v = docs.filter((d) => (!cat || d.category === cat) && (!q || `${d.name} ${d.category} ${d.notes} ${d.file_name}`.toLowerCase().includes(q)));
+      const v = docs.filter((d) => (!cat || ci(d.category, cat)) && (!q || `${d.name} ${d.category} ${d.notes} ${d.file_name}`.toLowerCase().includes(q)));
       rowsEl.innerHTML = v.length ? v.map((d) => `<article class="doc" data-id="${esc(d.id)}">
           <button class="doc-open" type="button" data-act="view" aria-label="View ${esc(d.name)}">
             <span class="doc-ico ${kind(d)}">${icon(kind(d) === 'image' ? 'image' : 'file', { size: 24 })}<small>${esc(extOf(d.file_path) || 'file')}</small></span>
@@ -100,7 +120,7 @@ export async function viewVault(el) {
             <button class="btn btn-ghost btn-sm" type="button" data-act="download">${icon('download', { size: 16 })} Download</button>
             <button class="btn btn-ghost btn-sm" type="button" data-act="edit">${icon('edit', { size: 16 })} Edit</button>
             <button class="btn btn-ghost btn-sm btn-danger" type="button" data-act="del">${icon('trash', { size: 16 })} Delete</button></div></article>`).join('')
-        : `<div class="empty"><h3>${docs.length ? 'No matching documents' : 'No documents yet'}</h3><p class="muted">${docs.length ? 'Try a different search.' : 'Tap “Add document” to store your first file.'}</p></div>`;
+        : `<div class="empty"><h3>${docs.length ? 'No matching documents' : 'No documents yet'}</h3><p class="muted">${docs.length ? 'Try a different search or category.' : 'Tap “Add documents” to store your first files.'}</p></div>`;
     };
 
     try { docs = ok(await sb.from('private_docs').select('*').order('created_at', { ascending: false })); draw(); }
@@ -108,7 +128,11 @@ export async function viewVault(el) {
 
     el.querySelector('[data-lock]').onclick = () => lock();
     el.querySelector('[data-q]').addEventListener('input', debounce((e) => { query = e.target.value.trim(); draw(); }, 150));
-    catSel.addEventListener('change', () => { cat = catSel.value; draw(); });
+    catsEl.addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-rename')) { touch(); renameCategory(); return; }
+      cat = b.dataset.cat; draw();
+    });
     el.querySelector('[data-add]').onclick = () => form(null);
     rowsEl.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -151,53 +175,138 @@ export async function viewVault(el) {
       } catch (err) { dlg.close(); throw err; }
     }
 
-    /* ----- add / edit ----- */
-    function form(d) {
-      const dlg = openDialog(`<form class="admin-form" novalidate><h2>${d ? 'Edit document' : 'Add document'}</h2>
-        <div class="form-grid two">
-          <label>Name<input class="field" name="name" maxlength="120" required value="${esc(d?.name || '')}" placeholder="e.g. Aadhaar card"><span class="err" data-e="name"></span></label>
-          <label>Category<input class="field" name="category" list="vault-cats" maxlength="40" value="${esc(d?.category || 'Other')}"><datalist id="vault-cats">${CATEGORIES.map((c) => `<option value="${c}">`).join('')}</datalist></label></div>
-        <label>Notes <span class="help">(optional)</span><textarea class="field" name="notes" maxlength="2000">${esc(d?.notes || '')}</textarea></label>
-        <div class="img-field"><span><strong>File</strong> <span class="help">${d ? 'Leave empty to keep the current file. ' : ''}PDF, images, Word, Excel, PowerPoint, text. Max 25 MB.</span></span>
-          <div class="actions"><label class="btn btn-ghost btn-sm">${icon('upload', { size: 16 })} Choose file<input class="sr-only" type="file" name="file" accept="${ACCEPT}"></label>
-            <label class="btn btn-ghost btn-sm">${icon('camera', { size: 16 })} Take photo<input class="sr-only" type="file" name="cam" accept="image/*" capture="environment"></label></div>
-          <p class="hint" data-picked>${d ? esc(d.file_name || 'Current file kept') : 'No file chosen'}</p><span class="err" data-e="file"></span></div>
-        <div class="form-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">${d ? 'Save' : 'Upload'}</button></div></form>`,
-      { label: d ? 'Edit document' : 'Add document', cls: 'form-dialog' });
-      const f = dlg.querySelector('form'), picked = dlg.querySelector('[data-picked]');
-      let file = null;
-      const pick = (e) => { const x = e.target.files[0]; if (!x) return; file = x; picked.textContent = `${x.name || 'photo'} · ${fmtSize(x.size)}`; if (!f.elements.name.value.trim()) f.elements.name.value = (x.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 120); };
-      f.file.addEventListener('change', pick); f.cam.addEventListener('change', pick);
+    /* ----- category helpers for the dialogs ----- */
+    const catField = (selected) => {
+      const list = knownCats();
+      return `<label>Category<select class="field" name="category">${list.map((c) => `<option${ci(c, selected) ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="${NEW_CAT}">＋ New category…</option></select></label>
+        <label data-newcat hidden>New category name<input class="field" name="newcat" maxlength="40" placeholder="e.g. 10th marks card" autocomplete="off"></label>`;
+    };
+    const wireCat = (f) => {
+      const sel = f.elements.category, nw = f.elements.newcat, box = f.querySelector('[data-newcat]');
+      sel.addEventListener('change', () => { box.hidden = sel.value !== NEW_CAT; if (!box.hidden) nw.focus(); });
+      return () => canonCat(sel.value === NEW_CAT ? nw.value : sel.value, knownCats());
+    };
+
+    function renameCategory() {
+      const old = cat; if (!old) return;
+      const dlg = openDialog(`<form class="admin-form" novalidate><h2>Rename category</h2>
+        <label>Category name<input class="field" name="to" maxlength="40" value="${esc(old)}" required></label>
+        <p class="hint">Every document in “${esc(old)}” moves to the new name. If that name already exists, they are merged.</p><span class="err" data-e="to"></span>
+        <div class="form-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Rename</button></div></form>`, { label: 'Rename category', cls: 'form-dialog' });
+      const f = dlg.querySelector('form'); f.elements.to.select();
       f.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const err = (k, m) => { dlg.querySelector(`[data-e="${k}"]`).textContent = m; return !!m; };
-        const name = f.elements.name.value.trim();
-        let bad = err('name', name ? '' : 'Give the document a name.');
-        const mime = file ? mimeOf(file) : d?.mime_type;
-        bad = err('file', !d && !file ? 'Choose a file or take a photo.' : file && !mime ? 'This file type is not supported.' : file && file.size > MAX ? 'File is larger than 25 MB.' : '') || bad;
-        if (bad) return;
+        const others = knownCats().filter((c) => !ci(c, old));
+        const to = canonCat(f.elements.to.value, others);
+        if (!cleanCat(f.elements.to.value)) { dlg.querySelector('[data-e=to]').textContent = 'Enter a name.'; return; }
         await busy(f.querySelector('[type=submit]'), async () => {
-          let newPath = '';
           try {
-            const meta = { name, category: f.category.value.trim() || 'Other', notes: f.notes.value.trim() };
-            if (file) {
-              const ext = extOf(file.name) || mime.split('/')[1].replace('jpeg', 'jpg');
-              newPath = `${crypto.randomUUID()}.${ext}`;
-              const up = await sb.storage.from(VAULT).upload(newPath, file, { contentType: mime, cacheControl: '0', upsert: false });
-              if (up.error) throw new Error(up.error.message);
-              Object.assign(meta, { file_path: newPath, file_name: (file.name || `photo.${ext}`).slice(0, 200), mime_type: mime, size_bytes: file.size });
-            }
-            if (d) {
+            const ids = docs.filter((d) => ci(d.category, old)).map((d) => d.id);
+            ok(await sb.from('private_docs').update({ category: to }).in('id', ids));
+            docs.forEach((d) => { if (ids.includes(d.id)) d.category = to; });
+            cat = to; dlg.close(); draw(); toast('Category renamed', 'ok');
+          } catch (ex) { fail(ex, 'Could not rename'); }
+        });
+      });
+    }
+
+    /* ----- add (many files) / edit (one document) ----- */
+    function form(d) {
+      const queue = [];                                     // add mode: [{ file, name, error }]
+      const dlg = openDialog(`<form class="admin-form" novalidate><h2>${d ? 'Edit document' : 'Add documents'}</h2>
+        ${d ? `<label>Name<input class="field" name="name" maxlength="120" required value="${esc(d.name)}"><span class="err" data-e="name"></span></label>` : ''}
+        <div class="img-field"><span><strong>${d ? 'Replace file' : 'Files'}</strong> <span class="help">${d ? '(optional). ' : 'Pick several at once. '}PDF, images, Word, Excel, PowerPoint, text. Max 25 MB each${d ? '' : `, up to ${MAX_FILES} at a time`}.</span></span>
+          <div class="actions"><label class="btn btn-ghost btn-sm">${icon('upload', { size: 16 })} ${d ? 'Choose file' : 'Choose files'}<input class="sr-only" type="file" name="file" accept="${ACCEPT}"${d ? '' : ' multiple'}></label>
+            <label class="btn btn-ghost btn-sm">${icon('camera', { size: 16 })} Take photo<input class="sr-only" type="file" name="cam" accept="image/*" capture="environment"></label></div>
+          <p class="hint" data-picked>${d ? esc(d.file_name || 'Current file is kept') : 'No files chosen'}</p><span class="err" data-e="file" role="alert"></span>
+          <ul class="queue" data-queue></ul></div>
+        <div class="form-grid two">${catField(d?.category || cat || usedCats()[0]?.[0] || 'Other')}</div>
+        <label>Notes <span class="help">(optional${d ? '' : ', applies to every file'})</span><textarea class="field" name="notes" maxlength="2000">${esc(d?.notes || '')}</textarea></label>
+        <p class="hint" data-progress role="status"></p>
+        <div class="form-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">${d ? 'Save' : 'Upload'}</button></div></form>`,
+      { label: d ? 'Edit document' : 'Add documents', cls: 'form-dialog' });
+      const f = dlg.querySelector('form'), picked = dlg.querySelector('[data-picked]'), list = dlg.querySelector('[data-queue]'), submit = f.querySelector('[type=submit]');
+      const getCat = wireCat(f);
+      const fileErr = (m) => { dlg.querySelector('[data-e="file"]').textContent = m; };
+      const baseName = (x) => (x.name || 'Photo').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 120) || 'Document';
+
+      const paint = () => {
+        list.innerHTML = queue.map((q, i) => `<li data-i="${i}"><span class="q-ico">${icon(q.file.type.startsWith('image/') ? 'image' : 'file', { size: 18 })}</span>
+          <input class="field" aria-label="Name for file ${i + 1}" maxlength="120" value="${esc(q.name)}" data-name>
+          <small>${esc(fmtSize(q.file.size))}</small><button class="icon-btn" type="button" data-rm aria-label="Remove ${esc(q.name)}">${icon('x', { size: 16 })}</button>
+          ${q.error ? `<span class="err">${esc(q.error)}</span>` : ''}</li>`).join('');
+        if (!d) { picked.textContent = queue.length ? `${queue.length} file${queue.length > 1 ? 's' : ''} ready` : 'No files chosen'; submit.textContent = queue.length > 1 ? `Upload ${queue.length} files` : 'Upload'; }
+      };
+      let single = null;                                    // edit mode: replacement file
+      const take = (files) => {
+        const problems = [];
+        for (const x of files) {
+          const m = mimeOf(x);
+          if (!m) problems.push(`${x.name}: unsupported type`);
+          else if (x.size > MAX) problems.push(`${x.name}: larger than 25 MB`);
+          else if (d) { single = x; picked.textContent = `${x.name || 'photo'} · ${fmtSize(x.size)}`; }
+          else if (queue.length >= MAX_FILES) { problems.push(`Only ${MAX_FILES} files at a time`); break; }
+          else queue.push({ file: x, name: baseName(x) });
+        }
+        fileErr(problems.join(' · ')); paint();
+      };
+      f.elements.file.addEventListener('change', (e) => { take([...e.target.files]); e.target.value = ''; });
+      f.elements.cam.addEventListener('change', (e) => { take([...e.target.files]); e.target.value = ''; });
+      list.addEventListener('input', (e) => { const li = e.target.closest('li'); if (li && e.target.matches('[data-name]')) queue[+li.dataset.i].name = e.target.value; });
+      list.addEventListener('click', (e) => { const rm = e.target.closest('[data-rm]'); if (rm) { queue.splice(+rm.closest('li').dataset.i, 1); paint(); } });
+      paint();
+
+      const store = async (file, meta) => {
+        const mime = mimeOf(file), ext = extOf(file.name) || mime.split('/')[1].replace('jpeg', 'jpg');
+        const path = `${crypto.randomUUID()}.${ext}`;
+        const up = await sb.storage.from(VAULT).upload(path, file, { contentType: mime, cacheControl: '0', upsert: false });
+        if (up.error) throw new Error(up.error.message);
+        return { ...meta, file_path: path, file_name: (file.name || `photo.${ext}`).slice(0, 200), mime_type: mime, size_bytes: file.size };
+      };
+
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const category = getCat(), notes = f.elements.notes.value.trim();
+        if (f.elements.category.value === NEW_CAT && !cleanCat(f.elements.newcat.value)) { f.elements.newcat.focus(); fileErr('Type the new category name.'); return; }
+        fileErr('');
+        if (d) {                                                      // ---- edit one ----
+          const name = f.elements.name.value.trim();
+          if (!name) { dlg.querySelector('[data-e=name]').textContent = 'Give the document a name.'; return; }
+          await busy(submit, async () => {
+            let meta = { name, category, notes }, newPath = '';
+            try {
+              if (single) { meta = await store(single, meta); newPath = meta.file_path; }
               ok(await sb.from('private_docs').update(meta).eq('id', d.id));
               if (newPath) await sb.storage.from(VAULT).remove([d.file_path]);
-              Object.assign(d, meta);
-            } else { docs.unshift(ok(await sb.from('private_docs').insert(meta).select().single())); }
-            dlg.close(); draw(); toast(d ? 'Saved' : 'Document stored', 'ok');
-          } catch (ex) {
-            if (newPath) await sb.storage.from(VAULT).remove([newPath]).catch(() => {});
-            fail(ex, 'Could not save');
+              Object.assign(d, meta); dlg.close(); draw(); toast('Saved', 'ok');
+            } catch (ex) { if (newPath) await sb.storage.from(VAULT).remove([newPath]).catch(() => {}); fail(ex, 'Could not save'); }
+          });
+          return;
+        }
+        if (!queue.length) { fileErr('Choose at least one file or take a photo.'); return; }   // ---- add many ----
+        const empty = queue.findIndex((q) => !q.name.trim());
+        if (empty >= 0) { queue[empty].error = 'Give this file a name.'; paint(); return; }
+        const progress = dlg.querySelector('[data-progress]'), total = queue.length;
+        let done = 0;
+        await busy(submit, async () => {
+          for (const q of [...queue]) {
+            progress.textContent = `Uploading ${done + 1} of ${total}…`;
+            let meta = null;
+            try {
+              meta = await store(q.file, { name: q.name.trim(), category, notes });
+              docs.unshift(ok(await sb.from('private_docs').insert(meta).select().single()));
+              queue.splice(queue.indexOf(q), 1); done++;
+            } catch (ex) {
+              if (meta) await sb.storage.from(VAULT).remove([meta.file_path]).catch(() => {});
+              q.error = ex.message || 'Upload failed';
+            }
           }
         });
+        progress.textContent = '';
+        docs.sort((x, y) => y.created_at.localeCompare(x.created_at));
+        draw();
+        if (!queue.length) { dlg.close(); toast(done > 1 ? `${done} documents stored` : 'Document stored', 'ok'); }
+        else { paint(); toast(`${done} stored, ${queue.length} failed. Fix and try again.`, 'error'); }
       });
     }
   }
