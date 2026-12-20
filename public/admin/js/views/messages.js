@@ -1,5 +1,5 @@
-import { icon } from '/js/lib/icons.js';
-import { debounce, esc } from '/js/lib/ui.js';
+import { icon } from '../../../js/lib/icons.js';
+import { debounce, esc } from '../../../js/lib/ui.js';
 import { sb, ok } from '../supa.js';
 import { confirmDialog, fail, fmtDateTime, toast } from '../ui.js';
 

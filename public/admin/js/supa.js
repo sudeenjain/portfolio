@@ -1,5 +1,5 @@
-import { createClient } from '/admin/vendor/supabase.js';
-import { CONFIG } from '/js/config.js';
+import { createClient } from '../vendor/supabase.js';
+import { CONFIG } from '../../js/config.js';
 
 // Session is persisted (localStorage, key below) and the access token refreshes itself, so the admin stays signed in
 // across browser/PWA restarts until Logout. Only tokens are stored - never the password.

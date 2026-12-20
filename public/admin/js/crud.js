@@ -1,6 +1,6 @@
 // Generic list + add/edit/delete + drag-reorder + quick toggles for one table.
-import { icon } from '/js/lib/icons.js';
-import { debounce, esc, initials, safeUrl } from '/js/lib/ui.js';
+import { icon } from '../../js/lib/icons.js';
+import { debounce, esc, initials, safeUrl } from '../../js/lib/ui.js';
 import { sb, ok } from './supa.js';
 import { bindFields, readFields, renderFields } from './forms.js';
 import { busy, confirmDialog, fail, makeSortable, openDialog, toast } from './ui.js';

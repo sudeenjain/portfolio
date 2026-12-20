@@ -1,12 +1,14 @@
-import { icon } from '/js/lib/icons.js';
-import { esc } from '/js/lib/ui.js';
+import { icon } from '../../js/lib/icons.js';
+import { esc } from '../../js/lib/ui.js';
+import { withBase } from '../../js/config.js';
 import { isAdmin, lockRemaining, signIn, signOut } from './auth.js';
 import { initInstallButton, registerServiceWorker } from './pwa.js';
 import { ok, sb } from './supa.js';
 import { busy, fail, toast } from './ui.js';
 
-// Whatever path served this page (/admin, /anything/admin ...), normalise to /admin/ and keep the hash route.
-if (location.pathname !== '/admin/') history.replaceState(null, '', '/admin/' + location.search + location.hash);
+// Whatever path served this page (/admin, /anything/admin ...), normalise to the admin base path and keep the hash route.
+const ADMIN_PATH = withBase('/admin/');
+if (location.pathname !== ADMIN_PATH) history.replaceState(null, '', ADMIN_PATH + location.search + location.hash);
 
 const ROUTES = {
   dashboard: ['Dashboard', 'home', () => import('./views/dashboard.js').then((m) => m.viewDashboard)],
@@ -47,7 +49,7 @@ function showLogin(message = '') {
   show('login');
   $('login-status').textContent = message;
   paintLock();
-  sb.from('site_settings').select('value').eq('key', 'logo_url').maybeSingle().then(({ data }) => { if (data?.value && /^(https?:\/\/|\/)/.test(data.value)) $('login-logo').src = data.value; });
+  sb.from('site_settings').select('value').eq('key', 'logo_url').maybeSingle().then(({ data }) => { if (data?.value && /^(https?:\/\/|\/)/.test(data.value)) $('login-logo').src = withBase(data.value); });
 }
 $('pw-toggle').addEventListener('click', () => {
   const i = document.querySelector('#login-form [name=password]'), shown = i.type === 'text';
@@ -129,7 +131,7 @@ async function start() {
       : denied ? ['Database permissions missing', 'Re-run supabase/schema.sql in the Supabase SQL Editor, then make-admin.sql.']
       : ['Couldn’t verify admin access', 'Check that SUPABASE_URL and the anon key in js/config.js belong to the project where you ran the SQL.'];
     show('boot');
-    $('boot').innerHTML = `<img src="/assets/brand/logo.svg" width="56" height="56" alt=""><h1>${title}</h1><p class="muted">${hint}</p><p class="muted"><small>${esc(e.message)}</small></p><p><button class="btn btn-primary" id="retry" type="button">Retry</button> <button class="btn btn-ghost" id="boot-out" type="button">Sign out</button></p>`;
+    $('boot').innerHTML = `<img src="${withBase('/assets/brand/logo.svg')}" width="56" height="56" alt=""><h1>${title}</h1><p class="muted">${hint}</p><p class="muted"><small>${esc(e.message)}</small></p><p><button class="btn btn-primary" id="retry" type="button">Retry</button> <button class="btn btn-ghost" id="boot-out" type="button">Sign out</button></p>`;
     $('retry').onclick = () => location.reload();
     $('boot-out').onclick = async () => { await signOut(); location.reload(); };
     return;

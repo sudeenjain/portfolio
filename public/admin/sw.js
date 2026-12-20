@@ -1,6 +1,8 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v6';
+const VERSION = 'admin-v7';
+const BASE = new URL('..', self.registration.scope).pathname.replace(/\/$/, '');
+const p = (x) => BASE + x;
 const SHELL = [
   '/admin/', '/admin/offline.html', '/admin/manifest.webmanifest', '/admin/css/admin.css', '/css/site.css', '/js/theme-init.js', '/js/config.js',
   '/js/lib/ui.js', '/js/lib/icons.js', '/admin/vendor/supabase.js', '/admin/vendor/chart.umd.js',
@@ -9,7 +11,7 @@ const SHELL = [
   '/admin/js/main.js', '/admin/js/forms.js', '/admin/js/supa.js', '/admin/js/auth.js', '/admin/js/ui.js', '/admin/js/upload.js', '/admin/js/crud.js', '/admin/js/pwa.js',
   '/admin/js/views/dashboard.js', '/admin/js/views/content.js', '/admin/js/views/profile.js', '/admin/js/views/messages.js',
   '/admin/js/views/settings.js', '/admin/js/views/seo.js', '/admin/js/views/vault.js', '/admin/js/views/collections.js',
-];
+].map(p);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -22,11 +24,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('/admin/', copy)); return res; })
-      .catch(async () => (await caches.match('/admin/')) || caches.match('/admin/offline.html')));
+    e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(p('/admin/'), copy)); return res; })
+      .catch(async () => (await caches.match(p('/admin/'))) || caches.match(p('/admin/offline.html'))));
     return;
   }
-  const isShell = SHELL.includes(url.pathname) || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname.startsWith('/fonts/');
+  const isShell = SHELL.includes(url.pathname) || [p('/admin/'), p('/js/'), p('/css/'), p('/fonts/')].some((pre) => url.pathname.startsWith(pre));
   if (!isShell) return;
   // stale-while-revalidate for shell files so updates arrive on the next open
   e.respondWith(caches.open(VERSION).then(async (cache) => {

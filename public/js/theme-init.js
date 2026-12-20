@@ -8,7 +8,10 @@
 document.documentElement.classList.add('js');
 // Opening animation: home page only, on every load/refresh, never with reduced motion. (?nointro skips it.)
 try {
-  var q = location.search, home = location.pathname === '/' || location.pathname === '/index.html';
+  var BASE = '';
+  var q = location.search, p = location.pathname;
+  if (BASE && p.indexOf(BASE) === 0) p = p.slice(BASE.length) || '/';
+  var home = p === '/' || p === '/index.html';
   var off = localStorage.getItem('sj_intro_off') === '1';
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (home && !/[?&]nointro/.test(q) && !still && (!off || /[?&]intro/.test(q))) document.documentElement.classList.add('intro-on');

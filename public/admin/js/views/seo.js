@@ -1,7 +1,8 @@
 // SEO health: loads each public page in a hidden same-origin iframe (so the JS-rendered DOM is what gets checked),
 // then scores it and lists what to fix. Also checks sitemap.xml, robots.txt and content completeness.
-import { icon } from '/js/lib/icons.js';
-import { esc } from '/js/lib/ui.js';
+import { icon } from '../../../js/lib/icons.js';
+import { esc } from '../../../js/lib/ui.js';
+import { siteUrl, withBase } from '../../../js/config.js';
 import { sb, ok } from '../supa.js';
 import { fail } from '../ui.js';
 
@@ -23,7 +24,7 @@ function frameDoc(path) {
       tick();
     };
     f.onerror = () => reject(new Error('load failed'));
-    f.src = path;
+    f.src = withBase(path);
     document.body.appendChild(f);
   });
 }
@@ -44,7 +45,7 @@ function checkPage(doc, path, timedOut) {
   const cov = imgs.length ? withAlt / imgs.length : 1;
   add('Image alt text', cov === 1 ? 'pass' : cov >= 0.9 ? 'warn' : 'fail', `${withAlt}/${imgs.length} images have alt text`, 'Every image needs an alt attribute (decorative images: alt="").');
   const canon = doc.querySelector('link[rel=canonical]')?.href || '';
-  const goodCanon = canon && !canon.includes('__SITE_URL__') && new URL(canon).pathname === path;
+  const goodCanon = canon && !canon.includes('__SITE_URL__') && new URL(canon).pathname === withBase(path);
   add('Canonical URL', goodCanon ? 'pass' : canon ? 'warn' : 'fail', canon || 'Missing', canon.includes('__SITE_URL__') ? 'Placeholder not replaced: run the build step (node tools/build-seo.js) on deploy.' : 'Add <link rel="canonical"> pointing to this page on your domain.');
   const og = ['og:title', 'og:description', 'og:image'].filter((p) => !doc.querySelector(`meta[property="${p}"]`)?.content);
   add('Open Graph / social card', og.length ? 'warn' : 'pass', og.length ? `Missing: ${og.join(', ')}` : 'Complete', 'Add the missing Open Graph tags.');
@@ -61,13 +62,14 @@ async function checkSite() {
   const c = [];
   const add = (label, status, msg, fix) => c.push({ label, status, msg, fix });
   try {
-    const r = await fetch('/sitemap.xml', { cache: 'no-store' }); const t = await r.text();
+    const r = await fetch(withBase('/sitemap.xml'), { cache: 'no-store' }); const t = await r.text();
     const locs = [...t.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     add('sitemap.xml', r.ok && locs.length >= PAGES.length && !t.includes('__SITE_URL__') ? 'pass' : 'fail', r.ok ? `${locs.length} URLs` : `HTTP ${r.status}`, t.includes('__SITE_URL__') ? 'Placeholder not replaced: run node tools/build-seo.js on deploy.' : 'Create sitemap.xml with all public pages.');
   } catch (e) { add('sitemap.xml', 'fail', 'Not reachable', 'Create sitemap.xml.'); }
   try {
-    const r = await fetch('/robots.txt', { cache: 'no-store' }); const t = await r.text();
-    const good = r.ok && /sitemap:/i.test(t) && /disallow:\s*\/admin/i.test(t) && !t.includes('__SITE_URL__');
+    const r = await fetch(withBase('/robots.txt'), { cache: 'no-store' }); const t = await r.text();
+    const adminRule = new RegExp(`disallow:\\s*${withBase('/admin').replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}`, 'i');
+    const good = r.ok && /sitemap:/i.test(t) && adminRule.test(t) && !t.includes('__SITE_URL__');
     add('robots.txt', good ? 'pass' : 'fail', r.ok ? (good ? 'Sitemap listed, /admin disallowed' : 'Incomplete') : `HTTP ${r.status}`, 'robots.txt must list the sitemap, disallow /admin and have no placeholders.');
   } catch (e) { add('robots.txt', 'fail', 'Not reachable', 'Create robots.txt.'); }
   try {
@@ -101,7 +103,7 @@ export async function viewSeo(el) {
       const total = score(all);
       try { sessionStorage.setItem('sj_seo_score', String(total)); } catch (e) { /* ignore */ }
       out.setAttribute('aria-busy', 'false');
-      const origin = location.origin;
+      const origin = siteUrl();
       out.innerHTML = `<div class="panel mb"><div class="panel-head"><div class="score-row"><div class="score ${cls(total)}" aria-label="Overall score ${total} out of 100">${total}</div><div><h2>Overall score</h2><p class="muted flush">${all.filter((x) => x.status !== 'pass').length} items to improve</p></div></div></div></div>
         <div class="cols two">${results.map((r) => { const s = score(r.checks); return `<section class="panel"><div class="panel-head"><h2>${esc(r.name)} <small class="muted">${esc(r.path)}</small></h2><span class="chip ${s >= 90 ? 'chip-accent' : ''}">${s}/100</span></div>${list(r.checks)}</section>`; }).join('')}
         <section class="panel"><div class="panel-head"><h2>Site-wide</h2><span class="chip">${score(site)}/100</span></div>${list(site)}</section></div>

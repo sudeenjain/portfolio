@@ -1,5 +1,5 @@
 // Shared page chrome: header, footer, theme toggle, scroll progress, scroll-spy, reveal animations, meta updates.
-import { siteUrl } from '../config.js';
+import { absUrl, basePath, withBase } from '../config.js';
 import { load } from './data.js';
 import { icon, socialIcon } from './icons.js';
 import { initTracker } from './track.js';
@@ -12,15 +12,19 @@ const PAGE_NAV = [['Home', '/'], ['Projects', '/projects/'], ['Experience', '/ex
 
 /* ---------------- header ---------------- */
 function renderHeader(profile, settings, isHome) {
+  const here = location.pathname.replace(/index\.html$/, '');
   const links = (isHome ? HOME_NAV : PAGE_NAV)
-    .map(([label, href]) => `<a href="${href}"${!isHome && location.pathname.startsWith(href) && href !== '/' ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+    .map(([label, href]) => {
+      const target = href.startsWith('#') ? href : withBase(href);
+      return `<a href="${target}"${!isHome && href !== '/' && !href.startsWith('/#') && here.startsWith(target) ? ' aria-current="page"' : ''}>${label}</a>`;
+    }).join('');
   const name = esc(profile?.full_name || 'Sudeen Jain H R');
   const resume = safeUrl(profile?.resume_url);
   const socials = (profile?.socials || []).filter((x) => safeUrl(x.url)).map((x) => `<a class="icon-btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.label)}">${icon(socialIcon(x))}</a>`).join('');
-  const extra = `<div class="nav-extra"><a class="btn btn-primary" href="${isHome ? '#contact' : '/#contact'}">Let's talk</a>${resume ? `<a class="btn btn-ghost" href="${esc(resume)}" download data-resume>Resume</a>` : ''}<div class="socials">${socials}</div></div>`;
+  const extra = `<div class="nav-extra"><a class="btn btn-primary" href="${isHome ? '#contact' : withBase('/#contact')}">Let's talk</a>${resume ? `<a class="btn btn-ghost" href="${esc(resume)}" download data-resume>Resume</a>` : ''}<div class="socials">${socials}</div></div>`;
   $('#site-header').innerHTML = `
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="${name} – home"><img src="${esc(safeUrl(settings.logo_url) || '/assets/brand/logo.svg')}" width="42" height="42" alt=""><span>${name}</span></a>
+      <a class="brand" href="${withBase('/')}" aria-label="${name} – home"><img src="${esc(safeUrl(settings.logo_url) || withBase('/assets/brand/logo.svg'))}" width="42" height="42" alt=""><span>${name}</span></a>
       <nav id="primary-nav" class="nav" aria-label="Primary">${links}${extra}</nav>
       <div class="header-actions">
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch colour theme"></button>
@@ -101,8 +105,17 @@ function initProgress() {
 
 function initScrollSpy() {
   const navLinks = () => $$('#primary-nav > a');
-  const idOf = (href) => (href || '').replace(/^\/|\/$/g, '').replace(/^#/, '');
-  const ids = [...new Set(navLinks().map((a) => a.getAttribute('href')).filter((h) => h && h !== '/' && !h.startsWith('/#') && (h.startsWith('#') || (h.startsWith('/') && h.endsWith('/')))).map(idOf))];
+  const b = basePath();
+  const idOf = (href) => {
+    let h = href || '';
+    if (b && h.startsWith(b + '/')) h = h.slice(b.length);
+    return h.replace(/^\/|\/$/g, '').replace(/^#/, '');
+  };
+  const ids = [...new Set(navLinks().map((a) => {
+    let h = a.getAttribute('href') || '';
+    if (b && h.startsWith(b + '/')) h = h.slice(b.length);
+    return h;
+  }).filter((h) => h && h !== '/' && !h.startsWith('/#') && (h.startsWith('#') || (h.startsWith('/') && h.endsWith('/')))).map(idOf))];
   if (!ids.length || !('IntersectionObserver' in window)) return;
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
@@ -121,12 +134,11 @@ function setMeta(selector, attr, value) { const el = $(selector); if (el && valu
 function applyBranding(settings, isHome) {
   const fav = safeUrl(settings.favicon_url);
   if (fav && !/favicon-32\.png$/.test(fav)) $$('link[rel="icon"]').forEach((l) => l.setAttribute('href', fav));
-  const url = siteUrl();
   const og = safeUrl(settings.og_image_url);
-  if (og) { const abs = og.startsWith('/') ? url + og : og; setMeta('meta[property="og:image"]', 'content', abs); setMeta('meta[name="twitter:image"]', 'content', abs); }
+  if (og) { const abs = absUrl(og); setMeta('meta[property="og:image"]', 'content', abs); setMeta('meta[name="twitter:image"]', 'content', abs); }
   const path = location.pathname.replace(/index\.html$/, '');
-  setMeta('link[rel=canonical]', 'href', url + path);
-  setMeta('meta[property="og:url"]', 'content', url + path);
+  setMeta('link[rel=canonical]', 'href', absUrl(path));
+  setMeta('meta[property="og:url"]', 'content', absUrl(path));
   if (isHome) {
     if (settings.seo_title) { document.title = settings.seo_title; setMeta('meta[property="og:title"]', 'content', settings.seo_title); setMeta('meta[name="twitter:title"]', 'content', settings.seo_title); }
     if (settings.seo_description) { ['meta[name=description]', 'meta[property="og:description"]', 'meta[name="twitter:description"]'].forEach((s) => setMeta(s, 'content', settings.seo_description)); }
@@ -141,7 +153,7 @@ function updatePersonSchema(profile) {
     const person = ld['@graph'].find((n) => n['@type'] === 'Person');
     Object.assign(person, {
       name: profile.full_name, jobTitle: profile.tagline, description: profile.bio,
-      image: siteUrl() + (profile.photo_url || '/assets/profile/profile.jpg'),
+      image: absUrl(profile.photo_url || '/assets/profile/profile.jpg'),
       sameAs: (profile.socials || []).map((s) => safeUrl(s.url)).filter((u) => /^https?:/.test(u)),
     });
     if (profile.email) person.email = profile.email;

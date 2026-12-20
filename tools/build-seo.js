@@ -20,6 +20,8 @@ if (!/^https?:\/\//.test(SITE_URL)) {
   console.error('build-seo: no site URL. Set SITE_URL in the host environment (e.g. https://yourname.dev) or in public/js/config.js.');
   process.exit(1);
 }
+const BASE = new URL(SITE_URL).pathname.replace(/\/+$/, '');
+const prefixBase = (u) => (typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && (!BASE || (u !== BASE && !u.startsWith(BASE + '/'))) ? BASE + u : u);
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 async function rest(query) {
@@ -32,9 +34,22 @@ function stamp(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) { stamp(p); continue; }
-    if (!/\.(html|xml|txt|webmanifest|json)$/.test(entry.name)) continue;
-    const t = fs.readFileSync(p, 'utf8');
-    if (t.includes('__SITE_URL__')) fs.writeFileSync(p, t.split('__SITE_URL__').join(SITE_URL));
+    if (!/\.(html|xml|txt|webmanifest|json|css|js)$/.test(entry.name)) continue;
+    let t = fs.readFileSync(p, 'utf8');
+    let next = /\.(html|xml|txt|webmanifest|json)$/.test(entry.name) ? t.split('__SITE_URL__').join(SITE_URL) : t;
+    if (BASE) {
+      if (entry.name.endsWith('.html')) next = next.replace(/\b(href|src)="\/(?!\/)([^"]*)"/g, (_, a, rest) => `${a}="${prefixBase('/' + rest)}"`);
+      else if (entry.name.endsWith('.css')) next = next.replace(/url\((['"]?)\/(?!\/)([^)'"]+)\1\)/g, (_, q, rest) => `url(${q}${prefixBase('/' + rest)}${q})`);
+      else if (entry.name.endsWith('.webmanifest')) {
+        const m = JSON.parse(next);
+        for (const k of ['id', 'start_url', 'scope']) if (m[k]) m[k] = prefixBase(m[k]);
+        if (Array.isArray(m.icons)) m.icons.forEach((ic) => { if (ic.src) ic.src = prefixBase(ic.src); });
+        next = JSON.stringify(m, null, 2) + '\n';
+      } else if (entry.name === 'robots.txt') next = next.replace(/^(Disallow:\s*)(\/(?!\/)\S*)/gm, (_, k, r) => `${k}${prefixBase(r)}`);
+      else if (p.endsWith(path.join('js', 'config.js'))) next = next.replace(/BASE_PATH:\s*'[^']*'/, `BASE_PATH: '${BASE}'`);
+      else if (p.endsWith(path.join('js', 'theme-init.js'))) next = next.replace(/var BASE\s*=\s*'[^']*';/, `var BASE = '${BASE}';`);
+    }
+    if (next !== t) fs.writeFileSync(p, next);
   }
 }
 
@@ -42,6 +57,7 @@ function stamp(dir) {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.cpSync(SRC, OUT, { recursive: true });
   stamp(OUT);
+  fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
   try {
     const [settingsRows, profileRows, ...lists] = await Promise.all([

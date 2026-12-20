@@ -2,8 +2,8 @@
 // Files are never public and have no long-lived URLs: they are downloaded with the admin's session into a blob
 // (shown / downloaded / shared from memory) and the blob URL is revoked when the dialog closes.
 // The password "unlock" below is a UI barrier for an unattended phone; the real protection is RLS (see SETUP.md).
-import { icon } from '/js/lib/icons.js';
-import { debounce, esc } from '/js/lib/ui.js';
+import { icon } from '../../../js/lib/icons.js';
+import { debounce, esc } from '../../../js/lib/ui.js';
 import { sb, ok, VAULT } from '../supa.js';
 import { verifyPassword } from '../auth.js';
 import { busy, confirmDialog, fail, fmtDateTime, openDialog, toast } from '../ui.js';

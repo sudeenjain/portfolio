@@ -1,5 +1,6 @@
 // Install button: Chrome/Edge/Android use beforeinstallprompt; iOS Safari has no prompt, so we show a short hint.
-import { icon } from '/js/lib/icons.js';
+import { icon } from '../../js/lib/icons.js';
+import { withBase } from '../../js/config.js';
 import { openDialog } from './ui.js';
 
 let deferred = null;
@@ -9,7 +10,7 @@ const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; window.dispatchEvent(new Event('sj-install-ready')); });
 
 export function registerServiceWorker() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => { /* optional */ });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(withBase('/admin/sw.js'), { scope: withBase('/admin/') }).catch(() => { /* optional */ });
 }
 
 /** Call after a successful login. Shows the button only when installing is possible and not yet done. */

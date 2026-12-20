@@ -4,9 +4,21 @@
 export const CONFIG = {
   SUPABASE_URL: 'https://uvupqgbytsyaxtedlmto.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_2mU75YRVju40bt645Mxt3Q_5H9_o3gF',
-  // Canonical origin of the site, e.g. 'https://sudeenjain.dev' (no trailing slash).
-  // Leave empty to auto-detect: the Netlify build uses its URL variable, the browser uses window.location.origin.
-  SITE_URL: '',
+  // Canonical origin of the site (with optional subpath), e.g. 'https://sudeenjain.github.io/portfolio' (no trailing slash).
+  // Leave empty to auto-detect on root domains; set for GitHub Pages subpath deploys.
+  SITE_URL: 'https://sudeenjain.github.io/portfolio',
+  // Set automatically by tools/build-seo.js when SITE_URL includes a subpath (e.g. '/portfolio').
+  BASE_PATH: '',
 };
 
-export const siteUrl = () => (CONFIG.SITE_URL || window.location.origin).replace(/\/+$/, '');
+export const basePath = () => (CONFIG.BASE_PATH || '').replace(/\/+$/, '');
+export const withBase = (p) => {
+  if (!p || !p.startsWith('/') || p.startsWith('//')) return p;
+  const b = basePath();
+  return b && p !== b && !p.startsWith(b + '/') ? b + p : p;
+};
+export const siteUrl = () => {
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  return (CONFIG.SITE_URL && (!local || basePath()) ? CONFIG.SITE_URL : window.location.origin + basePath()).replace(/\/+$/, '');
+};
+export const absUrl = (p = '/') => (!p ? siteUrl() : /^https?:\/\//i.test(p) ? p : new URL(siteUrl()).origin + withBase(p));

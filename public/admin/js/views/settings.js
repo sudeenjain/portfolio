@@ -1,4 +1,4 @@
-import { esc } from '/js/lib/ui.js';
+import { esc } from '../../../js/lib/ui.js';
 import { changePassword, signOut } from '../auth.js';
 import { busy, confirmDialog, fail, toast } from '../ui.js';
 import { viewContent } from './content.js';

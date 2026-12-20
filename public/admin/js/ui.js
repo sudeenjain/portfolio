@@ -1,5 +1,5 @@
-import { icon } from '/js/lib/icons.js';
-import { esc } from '/js/lib/ui.js';
+import { icon } from '../../js/lib/icons.js';
+import { esc } from '../../js/lib/ui.js';
 
 export function toast(message, type = '') {
   const el = document.createElement('div');

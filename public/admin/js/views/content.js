@@ -1,5 +1,5 @@
 // Site content editor: every row of site_settings, grouped by section, rendered from the row's own `kind`.
-import { esc } from '/js/lib/ui.js';
+import { esc } from '../../../js/lib/ui.js';
 import { sb, ok } from '../supa.js';
 import { bindFields, readFields, renderField } from '../forms.js';
 import { busy, fail, toast } from '../ui.js';

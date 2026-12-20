@@ -1,9 +1,10 @@
 // Opening animation: the SJ monogram is "inked" in (its outline draws itself, then fills), and the logo flies up into the header's logo spot.
 // Decorative only: it never blocks the page for more than a few seconds and can be closed with Esc.
 // All dynamic values go through the CSSOM / Web Animations API, so the strict CSP (no inline styles) is respected.
+import { withBase } from '../config.js';
 const root = document.documentElement;
 const NS = 'http://www.w3.org/2000/svg';
-const LOGO = '/assets/brand/logo.svg';
+const LOGO = withBase('/assets/brand/logo.svg');
 let skipNow = null;
 /** Ends the intro right away (used when the admin has switched it off). */
 export function skipIntro() { if (skipNow) skipNow(true); }

@@ -1,12 +1,13 @@
-import { icon } from '/js/lib/icons.js';
-import { esc } from '/js/lib/ui.js';
+import { icon } from '../../../js/lib/icons.js';
+import { esc } from '../../../js/lib/ui.js';
+import { withBase } from '../../../js/config.js';
 import { sb, ok } from '../supa.js';
 import { fail, fmtDateTime, fmtNum } from '../ui.js';
 
 let chartLib;
 const loadChart = () => chartLib ||= new Promise((resolve, reject) => {
   if (window.Chart) return resolve(window.Chart);
-  const s = document.createElement('script'); s.src = '/admin/vendor/chart.umd.js';
+  const s = document.createElement('script'); s.src = withBase('/admin/vendor/chart.umd.js');
   s.onload = () => resolve(window.Chart); s.onerror = () => reject(new Error('Chart library failed to load')); document.head.appendChild(s);
 });
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();

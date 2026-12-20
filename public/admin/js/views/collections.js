@@ -1,5 +1,5 @@
 // Field definitions for the four content collections (+ skills). One generic CRUD screen renders them all.
-import { fmtDate, fmtPeriod } from '/js/lib/ui.js';
+import { fmtDate, fmtPeriod } from '../../../js/lib/ui.js';
 import { mountCrud } from '../crud.js';
 
 const common = (nounFolder) => ({ folder: nounFolder });

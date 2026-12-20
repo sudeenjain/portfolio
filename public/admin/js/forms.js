@@ -1,6 +1,6 @@
 // Declarative form fields shared by every admin screen: render -> bind -> read+validate.
-import { esc, safeUrl, slugify } from '/js/lib/ui.js';
-import { icon } from '/js/lib/icons.js';
+import { esc, safeUrl, slugify } from '../../js/lib/ui.js';
+import { icon } from '../../js/lib/icons.js';
 import { uploadFile } from './upload.js';
 import { fail, toast } from './ui.js';
 

@@ -1,4 +1,5 @@
 // Small, dependency-free helpers shared by the public site and the admin.
+import { withBase } from '../config.js';
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
@@ -6,7 +7,8 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 export function safeUrl(u) {
   const s = String(u ?? '').trim();
   if (!s) return '';
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(s) || (s.startsWith('/') && !s.startsWith('//'))) return s;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(s)) return s;
+  if (s.startsWith('/') && !s.startsWith('//')) return withBase(s);
   return '';
 }
 
