@@ -6,12 +6,12 @@
   document.documentElement.setAttribute('data-theme', t);
 })();
 document.documentElement.classList.add('js');
-// Opening animation: home page only, once per browser session, never with reduced motion. (?intro replays it, ?nointro skips it.)
+// Opening animation: home page only, on every load/refresh, never with reduced motion. (?nointro skips it.)
 try {
   var q = location.search, home = location.pathname === '/' || location.pathname === '/index.html';
-  var seen = sessionStorage.getItem('sj_intro') === '1' || localStorage.getItem('sj_intro_off') === '1';
+  var off = localStorage.getItem('sj_intro_off') === '1';
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (home && !/[?&]nointro/.test(q) && !still && (!seen || /[?&]intro/.test(q))) document.documentElement.classList.add('intro-on');
+  if (home && !/[?&]nointro/.test(q) && !still && (!off || /[?&]intro/.test(q))) document.documentElement.classList.add('intro-on');
   // Hero photo reveal: starts from CSS on first paint so the photo never flashes; the admin switch is remembered here (see applyFx in fx.js).
   if (home && !still && (localStorage.getItem('sj_fx_off') || '').indexOf('reveal') < 0) document.documentElement.classList.add('fx-reveal');
 } catch (e) { /* storage blocked: no intro */ }

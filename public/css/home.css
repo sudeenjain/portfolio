@@ -198,7 +198,7 @@ html.intro-on { overflow: hidden; }
 html.intro-on .brand img { opacity: 0; }
 html.intro-on:not(.intro-live)::before { content: ''; position: fixed; inset: 0; z-index: 99; background: #0b0d12; animation: introGuard .3s ease 6s forwards; }
 @keyframes introGuard { to { opacity: 0; visibility: hidden; } }
-#intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: pointer;
+#intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; touch-action: none;
   background: radial-gradient(60% 50% at 50% 45%, #1a2230 0%, #0b0d12 70%); }
 #intro::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgb(255 255 255 / .04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 50% 45%, #000, transparent 70%); mask-image: radial-gradient(circle at 50% 45%, #000, transparent 70%); }
 #intro.intro-leaving { pointer-events: none; }
@@ -209,8 +209,6 @@ html.intro-on:not(.intro-live)::before { content: ''; position: fixed; inset: 0;
 .ink-glyph { fill: #3f3f42; fill-opacity: 0; stroke: #3f3f42; stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linejoin: round; }
 .intro-shine { position: absolute; inset: 0; border-radius: 22%; overflow: hidden; pointer-events: none; opacity: 0; }
 .intro-shine > div { position: absolute; top: 0; bottom: 0; left: 35%; width: 30%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); }
-.intro-skip { position: absolute; right: 18px; bottom: 18px; padding: 10px 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .25); background: rgb(255 255 255 / .08); color: #fff; font-weight: 600; font-size: .9rem; backdrop-filter: blur(6px); }
-.intro-skip:hover { background: rgb(255 255 255 / .18); }
 .brand-pop { animation: brandPop .5s cubic-bezier(.2, 1.4, .3, 1); }
 @keyframes brandPop { 0% { transform: scale(.7); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #intro { display: none; } html.intro-on { overflow: auto; } html.intro-on .brand img { opacity: 1; } }

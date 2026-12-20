@@ -1,5 +1,5 @@
 // Opening animation: the SJ monogram is "inked" in (its outline draws itself, then fills), and the logo flies up into the header's logo spot.
-// Decorative only: it never blocks the page for more than a few seconds and can be skipped (click, Esc or the Skip button).
+// Decorative only: it never blocks the page for more than a few seconds and can be closed with Esc.
 // All dynamic values go through the CSSOM / Web Animations API, so the strict CSP (no inline styles) is respected.
 const root = document.documentElement;
 const NS = 'http://www.w3.org/2000/svg';
@@ -21,7 +21,7 @@ export function runIntro() {
     const size = small ? Math.min(innerWidth * 0.5, 190) : 240;
     const ov = document.createElement('div');
     ov.id = 'intro'; ov.setAttribute('role', 'presentation');
-    ov.innerHTML = `<div class="intro-box"></div><button class="intro-skip" type="button" aria-label="Skip the intro animation">Skip</button>`;
+    ov.innerHTML = `<div class="intro-box"></div>`;
     document.body.appendChild(ov);
     scrollTo(0, 0);
     root.classList.add('intro-live');
@@ -32,16 +32,16 @@ export function runIntro() {
     const go = (el, kf, opt) => { const a = el.animate(kf, { fill: 'forwards', ...opt }); anims.push(a); return a; };
     let finished = false;
 
+    const onEsc = (e) => { if (e.key === 'Escape') finish(true); };
     const finish = (fast = false) => {
       if (finished) return; finished = true; skipNow = null;
+      removeEventListener('keydown', onEsc);
       timers.forEach(clearTimeout); anims.forEach((a) => { try { a.cancel(); } catch (e) { /* done */ } });
-      try { sessionStorage.setItem('sj_intro', '1'); } catch (e) { /* ignore */ }
       const done = () => { ov.remove(); root.classList.remove('intro-on', 'intro-live'); document.querySelector('.brand img')?.classList.add('brand-pop'); resolve(); };
       if (fast) ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = done; else done();
     };
     skipNow = finish;
-    ov.addEventListener('click', () => finish(true));
-    addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { removeEventListener('keydown', esc); finish(true); } });
+    addEventListener('keydown', onEsc);
     later(() => finish(true), 6000);                                    // safety net
 
     loadGlyph().then(({ d, tf }) => {

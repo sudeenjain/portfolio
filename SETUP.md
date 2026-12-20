@@ -231,7 +231,7 @@ To remove an effect, delete its rule in `home.css`; nothing else depends on it.
 
 On the home page the SJ tile outline draws itself, the monogram is pen-drawn and inked in, a shine passes over it, and the logo flies up into the header logo spot (about 3.5 s).
 
-- Plays once per browser session. Add `?intro` to the URL to replay it, or `?nointro` to skip it.
+- Plays on every home page load and refresh. Add `?nointro` to the URL to skip it.
 - Switch it off from Admin > Landing page > "Logo intro animation" (re-run `seed.sql` once to create the toggle). Visitors then skip it from their next visit on.
-- Skipped automatically when the visitor prefers reduced motion. Skip button, click and Esc also end it.
+- Skipped automatically when the visitor prefers reduced motion. Pressing Esc also ends it.
 - Code: `public/js/lib/intro.js`, the intro block in `public/css/home.css`, and the gate in `public/js/theme-init.js`. No inline styles or scripts, so the CSP is unchanged.

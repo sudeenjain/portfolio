@@ -224,14 +224,17 @@ test.describe('admin switches (site_settings)', () => {
 
 test.describe('reveal waits for the logo intro', () => {
   test.use(DESKTOP);
-  test('ink animations stay paused until the intro is gone', async ({ page }) => {
+  test('ink animations stay paused until the intro is gone, with no skip button and replay on refresh', async ({ page }) => {
     test.slow();
     await boot(page, { overrides: { intro_enabled: 'true' }, url: '/' }).catch(() => {});
     await page.waitForSelector('html.intro-on', { timeout: 3000 });
+    expect(await page.locator('.intro-skip').count()).toBe(0);
     const state = await page.evaluate(() => document.getAnimations().filter((a) => /^ink/.test(a.animationName)).map((a) => a.playState));
     expect(state.length).toBe(2);
     expect(state.every((s) => s === 'paused')).toBe(true);
     await page.waitForSelector('html:not(.intro-on)', { timeout: 20000 });
     await expect(page.locator('html')).toHaveClass(/fx-reveal-done/, { timeout: 6000 });
+    await page.reload();
+    await page.waitForSelector('html.intro-on', { timeout: 3000 });
   });
 });
