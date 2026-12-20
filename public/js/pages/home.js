@@ -46,8 +46,8 @@ function applySettings() {
 function applyProfile() {
   const p = state.profile;
   if (!p) return;
-  const photo = $('#profile-photo');
-  if (safeUrl(p.photo_url)) photo.src = p.photo_url;
+  const photo = $('#profile-photo'), photoSrc = safeUrl(p.photo_url);
+  if (photoSrc) photo.src = photoSrc;
   photo.alt = `Portrait of ${p.full_name}`;
   const resume = safeUrl(p.resume_url);
   $$('[data-resume]').forEach((a) => {
@@ -59,7 +59,7 @@ function applyProfile() {
   const rows = [];
   if (p.email) rows.push(['mail', `mailto:${p.email}`, p.email]);
   if (p.phone) rows.push(['phone', `tel:${p.phone.replace(/[^+\d]/g, '')}`, p.phone]);
-  (p.socials || []).filter((x) => safeUrl(x.url)).forEach((x) => rows.push([socialIcon(x), x.url, x.label]));
+  (p.socials || []).filter((x) => safeUrl(x.url)).forEach((x) => rows.push([socialIcon(x), safeUrl(x.url), x.label]));
   $('#contact-list').innerHTML = rows.map(([ic, href, label]) => `<li><a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${icon(ic)} <span>${esc(label)}</span></a></li>`).join('');
   $('#facts').innerHTML = [
     p.location && ['map-pin', p.location], p.tagline && ['briefcase', p.tagline], state.settings.hero_subtitle && ['code', state.settings.hero_subtitle],
