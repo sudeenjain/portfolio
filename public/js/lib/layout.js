@@ -20,7 +20,7 @@ function renderHeader(profile, settings, isHome) {
   const extra = `<div class="nav-extra"><a class="btn btn-primary" href="${isHome ? '#contact' : '/#contact'}">Let's talk</a>${resume ? `<a class="btn btn-ghost" href="${esc(resume)}" download data-resume>Resume</a>` : ''}<div class="socials">${socials}</div></div>`;
   $('#site-header').innerHTML = `
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="${name} – home"><img src="${esc(safeUrl(settings.logo_url) || '/assets/brand/logo.svg')}" width="32" height="32" alt=""><span>${name}</span></a>
+      <a class="brand" href="/" aria-label="${name} – home"><img src="${esc(safeUrl(settings.logo_url) || '/assets/brand/logo.svg')}" width="42" height="42" alt=""><span>${name}</span></a>
       <nav id="primary-nav" class="nav" aria-label="Primary">${links}${extra}</nav>
       <div class="header-actions">
         <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch colour theme"></button>
