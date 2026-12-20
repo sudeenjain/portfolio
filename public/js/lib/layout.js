@@ -7,7 +7,7 @@ import { $, $$, esc, safeUrl } from './ui.js';
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const HOME_NAV = [['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'], ['Experience', '#experience'], ['Certificates', '#certificates'], ['Badges', '#badges'], ['Contact', '#contact']];
+const HOME_NAV = [['About', '#about'], ['Skills', '#skills'], ['Projects', '/projects/'], ['Experience', '/experience/'], ['Certificates', '/certificates/'], ['Badges', '/badges/'], ['Contact', '#contact']];
 const PAGE_NAV = [['Home', '/'], ['Projects', '/projects/'], ['Experience', '/experience/'], ['Certificates', '/certificates/'], ['Badges', '/badges/'], ['Contact', '/#contact']];
 
 /* ---------------- header ---------------- */
@@ -100,17 +100,19 @@ function initProgress() {
 }
 
 function initScrollSpy() {
-  const links = $$('#primary-nav a[href^="#"]');
-  if (!links.length || !('IntersectionObserver' in window)) return;
-  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const navLinks = () => $$('#primary-nav > a');
+  const idOf = (href) => (href || '').replace(/^\/|\/$/g, '').replace(/^#/, '');
+  const ids = [...new Set(navLinks().map((a) => a.getAttribute('href')).filter((h) => h && h !== '/' && !h.startsWith('/#') && (h.startsWith('#') || (h.startsWith('/') && h.endsWith('/')))).map(idOf))];
+  if (!ids.length || !('IntersectionObserver' in window)) return;
   const spy = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
       if (!en.isIntersecting) return;
-      links.forEach((a) => a.removeAttribute('aria-current'));
-      byId.get(en.target.id)?.setAttribute('aria-current', 'true');
+      const cur = navLinks();
+      cur.forEach((a) => a.removeAttribute('aria-current'));
+      cur.find((a) => idOf(a.getAttribute('href')) === en.target.id)?.setAttribute('aria-current', 'true');
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
-  byId.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  ids.forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
 }
 
 /* ---------------- meta / branding ---------------- */
