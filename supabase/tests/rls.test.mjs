@@ -42,7 +42,7 @@ console.log('counts', JSON.stringify(c));
 // unpublished project for visibility tests
 await run(`insert into projects (slug,title,published) values ('secret-draft','Secret draft',false)`);
 let r;
-r = await as('anon', null, 'select count(*)::int n from projects'); t('anon sees published only', r.ok && r.rows[0].n === 23, JSON.stringify(r));
+r = await as('anon', null, 'select count(*)::int n from projects'); t('anon sees published only', r.ok && r.rows[0].n === 22, JSON.stringify(r));
 r = await as('anon', null, `select count(*)::int n from projects where slug='secret-draft'`); t('anon cannot see draft', r.ok && r.rows[0].n === 0);
 r = await as('anon', null, `insert into projects (slug,title) values ('hack','hack')`); t('anon INSERT project blocked', !r.ok, JSON.stringify(r));
 r = await as('anon', null, `update projects set title='pwned'`); t('anon UPDATE project blocked', !r.ok || r.n === 0, JSON.stringify(r));
@@ -90,7 +90,7 @@ r = await as('authenticated', ADMIN, `select is_admin() a`); t('is_admin() true 
 r = await as('authenticated', ADMIN, `insert into projects (slug,title,published) values ('new-one','New one',true) returning sort_order`); const minOrder = (await db.query('select min(sort_order) m from projects where slug<>$1', ['new-one'])).rows[0].m;
 t('admin INSERT works; new project goes on top', r.ok && r.rows[0].sort_order === minOrder - 1, JSON.stringify(r) + ' min=' + minOrder);
 r = await as('authenticated', ADMIN, `insert into projects (slug,title,sort_order) values ('second','Second',0) returning sort_order`); t('second new project is above the first', r.ok && r.rows[0].sort_order === minOrder - 2, JSON.stringify(r));
-r = await as('authenticated', ADMIN, `select count(*)::int n from projects`); t('admin sees drafts too', r.rows[0].n === 26, JSON.stringify(r));
+r = await as('authenticated', ADMIN, `select count(*)::int n from projects`); t('admin sees drafts too', r.rows[0].n === 25, JSON.stringify(r));
 r = await as('authenticated', ADMIN, `insert into projects (slug,title,live_url) values ('bad','bad','javascript:alert(1)')`); t('javascript: URL rejected even for admin', !r.ok);
 r = await as('authenticated', ADMIN, `update certificates set featured=true where title like 'Deep%'`); t('admin UPDATE works', r.ok && r.n === 1, JSON.stringify(r));
 r = await as('authenticated', ADMIN, `select count(*)::int n from contact_messages`); t('admin reads messages', r.ok && r.rows[0].n >= 6, JSON.stringify(r));

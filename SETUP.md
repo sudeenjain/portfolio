@@ -31,7 +31,7 @@ values allowed in client code. Never put a `service_role` key in the browser or 
    This script drops them, revokes API access and renames the old tables to `legacy_*`. Nothing is deleted.
 2. `supabase/schema.sql` — tables, `is_admin()`, triggers, RLS policies, grants, realtime.
 3. `supabase/storage-policies.sql` — public bucket `portfolio` (10 MB, jpeg/png/webp/gif/pdf), admin-only writes.
-4. `supabase/seed.sql` — all existing content (23 projects, 16 certificates, 7 badges, 5 experience entries, 14 skills, profile, site text).
+4. `supabase/seed.sql` — all existing content (22 projects, 16 certificates, 7 badges, 5 experience entries, 14 skills, profile, site text).
 5. Do step 2 of §1.2, then `supabase/make-admin.sql`.
 6. `supabase/vault.sql` — the **Private docs** vault (private bucket + admin-only table). Run it after steps 2–3.
 
