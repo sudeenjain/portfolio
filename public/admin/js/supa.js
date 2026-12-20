@@ -7,6 +7,7 @@ export const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sj-admin-auth' },
 });
 export const BUCKET = 'portfolio';
+export const VAULT = 'vault';            // private bucket, admin-only (supabase/vault.sql)
 
 /** Throws with a readable message when a Supabase call failed. */
 export function ok({ data, error }) {

@@ -146,3 +146,23 @@ dialog.modal.form-dialog { width: min(760px, calc(100vw - 16px)); }
 .mb { margin-bottom: 16px; }
 .flush { margin: 0; }
 .score-row { display: flex; gap: 18px; align-items: center; }
+
+/* private vault */
+.vault-gate { max-width: 420px; margin: 24px auto; text-align: center; display: grid; gap: 8px; justify-items: center; }
+.vault-gate .admin-form { width: 100%; text-align: left; }
+.vault-lock { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.vault-list { grid-template-columns: 1fr; }
+.doc { display: grid; gap: 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.doc-open { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 0; border: 0; background: none; min-height: 56px; }
+.doc-ico { flex: none; display: grid; place-items: center; align-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--surface-2); color: var(--muted); }
+.doc-ico.image { background: var(--accent-soft); color: var(--accent); }
+.doc-ico small { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; line-height: 1; }
+.doc-main { display: grid; min-width: 0; }
+.doc-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vault-cat { flex: 0 1 200px; width: auto; }
+.vault-img { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; background: var(--surface-2); }
+.vault-file { display: grid; justify-items: center; gap: 10px; padding: 24px; border: 1.5px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.vault-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; color: var(--muted); }
+@media (min-width: 900px) { .vault-list { grid-template-columns: repeat(2, 1fr); } .doc-actions { justify-content: flex-end; } }
+.btn:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }

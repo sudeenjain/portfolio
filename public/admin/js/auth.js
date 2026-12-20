@@ -37,3 +37,13 @@ export async function signOut(everywhere = false) {
 }
 
 export async function changePassword(newPassword) { ok(await sb.auth.updateUser({ password: newPassword })); }
+
+/** Re-checks the password of the signed-in admin (used to unlock the private vault). Shares the login throttle. */
+export async function verifyPassword(password) {
+  if (lockRemaining() > 0) throw new Error('Too many attempts. Try again later.');
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user?.email) throw new Error('Please sign in again.');
+  const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password });
+  if (error) { fail(); throw new Error('Incorrect password.'); }
+  write({ fails: 0, until: 0 });
+}

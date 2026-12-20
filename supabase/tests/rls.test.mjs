@@ -19,11 +19,11 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 `);
-for (const f of ['schema.sql', 'storage-policies.sql', 'seed.sql']) { await run(fs.readFileSync(P + f, 'utf8')); console.log('OK', f); }
+for (const f of ['schema.sql', 'storage-policies.sql', 'vault.sql', 'seed.sql']) { await run(fs.readFileSync(P + f, 'utf8')); console.log('OK', f); }
 await run(`insert into auth.users (id,email) values ('11111111-1111-1111-1111-111111111111','sudinhr1@gmail.com'), ('22222222-2222-2222-2222-222222222222','random@visitor.com');`);
 await run(fs.readFileSync(P + 'make-admin.sql', 'utf8')); console.log('OK make-admin.sql');
 // run again to prove idempotency
-await run(fs.readFileSync(P + 'schema.sql', 'utf8')); await run(fs.readFileSync(P + 'storage-policies.sql', 'utf8')); console.log('OK re-run schema+storage');
+await run(fs.readFileSync(P + 'schema.sql', 'utf8')); await run(fs.readFileSync(P + 'storage-policies.sql', 'utf8')); await run(fs.readFileSync(P + 'vault.sql', 'utf8')); console.log('OK re-run schema+storage');
 
 const ADMIN = '11111111-1111-1111-1111-111111111111', USER = '22222222-2222-2222-2222-222222222222';
 async function as(role, sub, sql, headers) {
@@ -101,5 +101,23 @@ r = await as('authenticated', ADMIN, `insert into storage.objects (bucket_id,nam
 r = await as('authenticated', ADMIN, `insert into storage.objects (bucket_id,name) values ('other','x.png')`); t('admin cannot write other buckets via this policy', !r.ok);
 r = await as('anon', null, `select count(*)::int n from storage.objects where bucket_id='portfolio'`); t('anon can read portfolio bucket listing', r.ok && r.rows[0].n === 1);
 r = await as('anon', null, `insert into storage.objects (bucket_id,name) values ('portfolio','anon.png')`); t('anon storage INSERT blocked', !r.ok);
+// private vault
+r = await as('authenticated', ADMIN, `insert into private_docs (name,category,file_path,file_name,mime_type,size_bytes) values ('Aadhaar','Identity','11111111-aaaa.pdf','a.pdf','application/pdf',1234) returning id`); t('admin can add a private doc', r.ok, JSON.stringify(r));
+r = await as('authenticated', ADMIN, `insert into storage.objects (bucket_id,name) values ('vault','11111111-aaaa.pdf')`); t('admin can write to the vault bucket', r.ok, JSON.stringify(r));
+r = await as('authenticated', ADMIN, `select count(*)::int n from private_docs`); t('admin reads private docs', r.ok && r.rows[0].n === 1, JSON.stringify(r));
+r = await as('authenticated', ADMIN, `select count(*)::int n from storage.objects where bucket_id='vault'`); t('admin can list vault objects', r.ok && r.rows[0].n === 1, JSON.stringify(r));
+r = await as('anon', null, `select count(*)::int n from private_docs`); t('anon cannot read private docs', !r.ok, JSON.stringify(r));
+r = await as('anon', null, `insert into private_docs (name,file_path) values ('x','xx-yy.pdf')`); t('anon cannot add private docs', !r.ok);
+r = await as('anon', null, `select count(*)::int n from storage.objects where bucket_id='vault'`); t('anon sees no vault objects', !r.ok || r.rows[0].n === 0, JSON.stringify(r));
+r = await as('authenticated', USER, `select count(*)::int n from private_docs`); t('non-admin sees 0 private docs', r.ok && r.rows[0].n === 0, JSON.stringify(r));
+r = await as('authenticated', USER, `insert into private_docs (name,file_path) values ('x','xx-yy.pdf')`); t('non-admin cannot add private docs', !r.ok);
+r = await as('authenticated', USER, `delete from private_docs`); t('non-admin cannot delete private docs', !r.ok || r.n === 0);
+r = await as('authenticated', USER, `select count(*)::int n from storage.objects where bucket_id='vault'`); t('non-admin sees no vault objects', r.ok && r.rows[0].n === 0, JSON.stringify(r));
+r = await as('authenticated', USER, `insert into storage.objects (bucket_id,name) values ('vault','evil.pdf')`); t('non-admin cannot upload to the vault', !r.ok);
+r = await as('authenticated', USER, `delete from storage.objects where bucket_id='vault'`); t('non-admin cannot delete vault objects', !r.ok || r.n === 0);
+r = await as('authenticated', ADMIN, `insert into private_docs (name,file_path) values ('','abc.pdf')`); t('empty doc name rejected', !r.ok);
+r = await as('authenticated', ADMIN, `insert into private_docs (name,file_path) values ('x','../../etc/passwd x')`); t('unsafe file path rejected', !r.ok);
+r = await db.query(`select public from storage.buckets where id='vault'`); t('vault bucket is private', r.rows[0].public === false);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

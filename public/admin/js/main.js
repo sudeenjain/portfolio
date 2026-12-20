@@ -17,6 +17,7 @@ const ROUTES = {
   content: ['Site content', 'edit', () => import('./views/content.js').then((m) => (el) => m.viewContent(el, { sections: ['Hero', 'About', 'Section titles', 'Contact & footer', 'SEO', 'Landing page'] }))],
   profile: ['Profile & skills', 'user', () => import('./views/profile.js').then((m) => m.viewProfile)],
   messages: ['Messages', 'inbox', () => import('./views/messages.js').then((m) => (el) => m.viewMessages(el, { refreshBadge }))],
+  vault: ['Private docs', 'lock', () => import('./views/vault.js').then((m) => m.viewVault)],
   seo: ['SEO health', 'activity', () => import('./views/seo.js').then((m) => m.viewSeo)],
   settings: ['Settings', 'settings', () => import('./views/settings.js').then((m) => m.viewSettings)],
 };
@@ -86,6 +87,7 @@ $('scrim').addEventListener('click', () => drawer(false));
 $('nav').addEventListener('click', () => drawer(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer(false); });
 
+let routeSeq = 0;
 async function route() {
   const key = (location.hash.replace(/^#\//, '') || 'dashboard').split('?')[0];
   const r = ROUTES[key] || ROUTES.dashboard;
@@ -93,14 +95,23 @@ async function route() {
   document.querySelectorAll('#nav a').forEach((a) => (a.dataset.route === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.title = `${r[0]} | Sudeen Admin`;
   if (typeof cleanup === 'function') { cleanup(); cleanup = null; }
-  const view = $('view');
-  view.innerHTML = '<p class="muted" role="status">Loading…</p>';
+  const seq = ++routeSeq;
+  // Every navigation renders into its own holder, so a slow view that is still loading when you switch pages
+  // can only write into its own (now detached) holder and never into the page you moved to.
+  const view = $('view'), holder = document.createElement('div');
+  holder.innerHTML = '<p class="muted" role="status">Loading…</p>';
+  view.replaceChildren(holder);
   try {
     const fn = await r[2]();
-    view.innerHTML = '';
-    cleanup = (await fn(view)) || null;
+    holder.innerHTML = '';
+    const c = (await fn(holder)) || null;
+    if (seq !== routeSeq) { if (typeof c === 'function') c(); return; }
+    cleanup = c;
     view.focus({ preventScroll: true }); scrollTo(0, 0);
-  } catch (e) { fail(e, 'Could not open this page'); view.innerHTML = `<div class="error-box" role="alert"><span>${esc(e.message)}</span></div>`; }
+  } catch (e) {
+    if (seq !== routeSeq) return;
+    fail(e, 'Could not open this page'); holder.innerHTML = `<div class="error-box" role="alert"><span>${esc(e.message)}</span></div>`;
+  }
 }
 window.addEventListener('hashchange', route);
 

@@ -33,6 +33,7 @@ values allowed in client code. Never put a `service_role` key in the browser or 
 3. `supabase/storage-policies.sql` — public bucket `portfolio` (10 MB, jpeg/png/webp/gif/pdf), admin-only writes.
 4. `supabase/seed.sql` — all existing content (23 projects, 16 certificates, 7 badges, 5 experience entries, 14 skills, profile, site text).
 5. Do step 2 of §1.2, then `supabase/make-admin.sql`.
+6. `supabase/vault.sql` — the **Private docs** vault (private bucket + admin-only table). Run it after steps 2–3.
 
 All files are idempotent; re-running them is safe.
 
@@ -110,6 +111,18 @@ Local dev: `npm run dev` (static server), `npm run build`.
 
 ## 3. Security notes
 
+**Private docs vault (admin → Private docs):**
+- Files live in the **private** bucket `vault` (`public = false`); there are no public URLs. The `private_docs` table and every
+  `vault` object are readable/writable only when `is_admin()` is true. Anonymous visitors and other signed-in users get nothing
+  (16 of the automated RLS checks cover this).
+- Files are fetched with your admin session into memory, shown/downloaded from a temporary `blob:` URL that is revoked when the
+  viewer closes. Nothing is written to the service-worker cache. Storage paths are random UUIDs; the real name is only in the table.
+- The password **Unlock** screen (re-asked after 5 min idle, 1 min in the background, on reload, or via the Lock button) protects an
+  unattended phone. It is a UI barrier; the real protection is RLS plus your device lock. Keep a screen lock on the phone.
+- Not end-to-end encrypted: files are encrypted at rest by Supabase, but the project owner/Supabase can technically access them.
+  For extremely sensitive originals (e.g. identity numbers), consider whether they belong online at all.
+- Limits: 25 MB per file; PDF, JPG/PNG/WebP/GIF/HEIC, Word, Excel, PowerPoint, TXT, CSV. Images are stored as-is (no compression).
+
 **Enforced by the database (cannot be bypassed from the browser):**
 
 - RLS is on for every table. Admin status is `is_admin()` (a `SECURITY DEFINER` function reading `admin_users`), not a UI flag.
@@ -150,6 +163,7 @@ Local dev: `npm run dev` (static server), `npm run build`.
 - Resume download counter = count of `resume_download` analytics events.
 - Offline mode shows the shell only.
 - The login lockout is client-side only (see §3).
+- The vault's password lock is client-side (a convenience for a shared or unattended phone), and files are not end-to-end encrypted.
 - Inter is bundled under the SIL Open Font License.
 
 ---
@@ -163,6 +177,12 @@ Local dev: `npm run dev` (static server), `npm run build`.
 - [ ] Anonymous REST call `POST /rest/v1/projects` returns 401/403; `GET /rest/v1/contact_messages` returns `[]` or 401.
 - [ ] Close the browser, reopen `/admin`: still signed in. Logout, reload: login required again.
 - [ ] No credentials appear in localStorage or the network log other than the Supabase token request.
+
+**Private docs**
+- [ ] Open Private docs: it asks for your password; a wrong one is refused. Unlock, add a PDF and a photo (use *Take photo* on the phone).
+- [ ] View the image, open the PDF, download both (original file names), rename one, delete one.
+- [ ] In a private window, `GET <supabase-url>/storage/v1/object/public/vault/<path>` returns an error, and `GET /rest/v1/private_docs` with only the anon key returns 401/`[]`.
+- [ ] Close and reopen the installed app: the vault is locked again.
 
 **Content**
 - [ ] Add a project with an image: it appears **first** in admin and on `/projects`. Toggle Featured: landing shows 3–6.

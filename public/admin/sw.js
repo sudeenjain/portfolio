@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v1';
+const VERSION = 'admin-v2';
 const SHELL = [
   '/admin/', '/admin/offline.html', '/admin/manifest.webmanifest', '/admin/css/admin.css', '/css/site.css', '/js/theme-init.js', '/js/config.js',
   '/js/lib/ui.js', '/js/lib/icons.js', '/admin/vendor/supabase.js', '/admin/vendor/chart.umd.js',
@@ -8,7 +8,7 @@ const SHELL = [
   '/fonts/inter-400.woff2', '/fonts/inter-600.woff2', '/fonts/inter-700.woff2',
   '/admin/js/main.js', '/admin/js/forms.js', '/admin/js/supa.js', '/admin/js/auth.js', '/admin/js/ui.js', '/admin/js/upload.js', '/admin/js/crud.js', '/admin/js/pwa.js',
   '/admin/js/views/dashboard.js', '/admin/js/views/content.js', '/admin/js/views/profile.js', '/admin/js/views/messages.js',
-  '/admin/js/views/settings.js', '/admin/js/views/seo.js', '/admin/js/views/collections.js',
+  '/admin/js/views/settings.js', '/admin/js/views/seo.js', '/admin/js/views/vault.js', '/admin/js/views/collections.js',
 ];
 
 self.addEventListener('install', (e) => {
