@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v7';
+const VERSION = 'admin-v9';
 const BASE = new URL('..', self.registration.scope).pathname.replace(/\/$/, '');
 const p = (x) => BASE + x;
 const SHELL = [

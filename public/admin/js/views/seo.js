@@ -73,12 +73,15 @@ async function checkSite() {
     add('robots.txt', good ? 'pass' : 'fail', r.ok ? (good ? 'Sitemap listed, /admin disallowed' : 'Incomplete') : `HTTP ${r.status}`, 'robots.txt must list the sitemap, disallow /admin and have no placeholders.');
   } catch (e) { add('robots.txt', 'fail', 'Not reachable', 'Create robots.txt.'); }
   try {
-    const [p, cert] = await Promise.all([sb.from('projects').select('title,cover_url,summary,featured').eq('published', true), sb.from('certificates').select('title,image_url,featured').eq('published', true)]);
+    const [p, cert] = await Promise.all([sb.from('projects').select('title,cover_url,summary,featured,project_date').eq('published', true), sb.from('certificates').select('title,image_url,featured').eq('published', true)]);
     const pr = ok(p), cr = ok(cert);
     const noCover = pr.filter((x) => !x.cover_url).length, short = pr.filter((x) => (x.summary || '').length < 50).length;
-    add('Project content', noCover || short ? 'warn' : 'pass', `${noCover} without cover image, ${short} with a very short description`, 'Add cover images and 50+ character descriptions.');
+    const noDate = pr.filter((x) => !x.project_date).length;
+    add('Project content', noCover || short || noDate ? 'warn' : 'pass', `${noCover} without cover image, ${short} with a very short description, ${noDate} without a date`, 'Add cover images, 50+ character descriptions and a project date (the site lists newest first by date).');
     const f = pr.filter((x) => x.featured).length, fc = cr.filter((x) => x.featured).length;
-    add('Landing page selection', f >= 3 && f <= 6 && fc >= 3 && fc <= 6 ? 'pass' : 'warn', `${f} featured projects, ${fc} featured certificates`, 'Feature between 3 and 6 projects and certificates.');
+    const ff = ok(await sb.from('site_settings').select('value').eq('key', 'landing_featured_first').maybeSingle())?.value;
+    if ([true, 'true'].includes(ff)) add('Landing page selection', f >= 3 && f <= 6 && fc >= 3 && fc <= 6 ? 'pass' : 'warn', `${f} featured projects, ${fc} featured certificates`, 'Feature between 3 and 6 projects and certificates.');
+    else add('Landing page selection', 'pass', 'Shows the most recent projects, certificates and badges (newest first)');
   } catch (e) { add('Content checks', 'warn', e.message, ''); }
   return c;
 }

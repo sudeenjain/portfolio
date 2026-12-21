@@ -14,14 +14,25 @@ const techChips = (list, max = 4) => {
 const ext = (href, label, ic = 'external') => (safeUrl(href) ? `<a href="${esc(safeUrl(href))}" target="_blank" rel="noopener noreferrer">${icon(ic, { size: 16 })} ${label}</a>` : '');
 const hit = (id, title) => `<button class="card-hit" type="button" data-open="${esc(id)}" aria-label="Open details: ${esc(title)}"></button>`;
 
+
+/** Client work vs own project, and Completed / In progress / Archived. project_type is a newer column: until the SQL is run, fall back to the category. */
+export const projectKind = (p) => (p.project_type === 'client' || (!p.project_type && /client/i.test(p.category || '')) ? 'client' : 'own');
+const STATUS = { completed: ['Completed', 'chip-ok'], 'in-progress': ['In progress', 'chip-wip'], archived: ['Archived', ''] };
+const projectBadges = (p) => {
+  const [label, cls] = STATUS[p.status] || STATUS.completed;
+  const client = projectKind(p) === 'client';
+  return `<span class="chip ${client ? 'chip-client' : 'chip-own'}">${client ? 'Client project' : 'Own project'}</span><span class="chip ${cls}">${label}</span>`;
+};
+
 /* ---------------- cards ---------------- */
 export function projectCard(p, { eager = false } = {}) {
-  const status = p.status === 'in-progress' ? '<span class="chip">In progress</span>' : '';
+  const date = fmtDate(p.project_date, 'month');
   return `<article class="card reveal">
     <div class="card-media"><span class="ph" aria-hidden="true">${esc(initials(p.title))}</span>${img(p.cover_url, p.title, { eager })}</div>
     <div class="card-body">
-      <div class="card-meta"><span class="chip chip-accent">${esc(p.category)}</span>${status}</div>
+      <div class="card-meta badges">${projectBadges(p)}</div>
       <h3>${esc(p.title)}</h3>
+      <div class="card-meta sub"><span>${esc(p.category)}</span>${date ? `<span>· ${icon('calendar', { size: 13 })} ${esc(date)}</span>` : ''}</div>
       <p>${esc(p.summary)}</p>
       ${techChips(p.tech)}
       <div class="card-foot">${ext(p.live_url, 'Live')}${ext(p.github_url, 'Code', 'github')}</div>
@@ -80,7 +91,8 @@ export function projectModal(p) {
   const date = fmtDate(p.project_date, 'month');
   return `${shots.length ? `<div class="modal-media cover"><img data-main-image src="${esc(safeUrl(shots[0]))}" alt="${esc(p.title)} screenshot 1"></div>${thumbs}` : ''}
     <div class="modal-body">
-      <div class="card-meta"><span class="chip chip-accent">${esc(p.category)}</span>${p.status !== 'completed' ? `<span class="chip">${p.status === 'in-progress' ? 'In progress' : 'Archived'}</span>` : ''}${date ? `<span>${icon('calendar', { size: 14 })} ${esc(date)}</span>` : ''}</div>
+      <div class="card-meta badges">${projectBadges(p)}</div>
+      <div class="card-meta sub"><span>${esc(p.category)}</span>${date ? `<span>· ${icon('calendar', { size: 14 })} ${esc(date)}</span>` : ''}</div>
       <h2>${esc(p.title)}</h2>
       <p>${esc(p.summary)}</p>
       ${p.description ? `<div class="prose">${richText(p.description)}</div>` : ''}

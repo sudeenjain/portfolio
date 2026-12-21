@@ -10,6 +10,44 @@ const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)')
 const HOME_NAV = [['About', '#about'], ['Skills', '#skills'], ['Projects', '/projects/'], ['Experience', '/experience/'], ['Certificates', '/certificates/'], ['Badges', '/badges/'], ['Contact', '#contact']];
 const PAGE_NAV = [['Home', '/'], ['Projects', '/projects/'], ['Experience', '/experience/'], ['Certificates', '/certificates/'], ['Badges', '/badges/'], ['Contact', '/#contact']];
 
+/* ---------------- mobile menu ----------------
+   The header is re-rendered whenever profile/settings arrive (first load, cache -> fresh data). The open/closed state therefore
+   lives here, outside the markup, and is re-applied after every render: previously a re-render while the menu was open
+   closed the panel but left the scrim up and the page scroll-locked. Document-level listeners are added once only. */
+let menuOpen = false, menuGlobals = false;
+
+function setMenu(open, { restoreFocus = false } = {}) {
+  const nav = $('#primary-nav'), toggle = $('#nav-toggle'), scrim = document.querySelector('.nav-scrim');
+  if (!nav || !toggle) return;
+  menuOpen = open;
+  nav.classList.toggle('open', open);
+  if (scrim) scrim.hidden = !open;
+  document.documentElement.classList.toggle('nav-open', open);
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  toggle.innerHTML = icon(open ? 'x' : 'menu');
+  if (restoreFocus) toggle.focus();
+}
+
+function bindMenu() {
+  const nav = $('#primary-nav'), toggle = $('#nav-toggle');
+  let scrim = document.querySelector('.nav-scrim');
+  if (!scrim) {
+    scrim = document.createElement('div');
+    scrim.className = 'nav-scrim'; scrim.hidden = true; scrim.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(scrim);
+  }
+  toggle.addEventListener('click', () => setMenu(!menuOpen));
+  scrim.onclick = () => setMenu(false);
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  setMenu(menuOpen);                       // keep the state across a re-render
+  if (menuGlobals) return;
+  menuGlobals = true;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) setMenu(false, { restoreFocus: true }); });
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  addEventListener('pageshow', (e) => { if (e.persisted) setMenu(false); });   // back/forward cache restores the page as it was left
+}
+
 /* ---------------- header ---------------- */
 function renderHeader(profile, settings, isHome) {
   const here = location.pathname.replace(/index\.html$/, '');
@@ -33,21 +71,7 @@ function renderHeader(profile, settings, isHome) {
     </div>
     <div class="progress" aria-hidden="true"><span></span></div>`;
 
-  const nav = $('#primary-nav'), toggle = $('#nav-toggle');
-  document.querySelector('.nav-scrim')?.remove();
-  const scrim = document.createElement('div');
-  scrim.className = 'nav-scrim'; scrim.hidden = true; scrim.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(scrim);
-  const setMenu = (open) => {
-    nav.classList.toggle('open', open); scrim.hidden = !open;
-    document.documentElement.classList.toggle('nav-open', open);
-    toggle.setAttribute('aria-expanded', String(open)); toggle.innerHTML = icon(open ? 'x' : 'menu'); toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  };
-  toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
-  scrim.addEventListener('click', () => setMenu(false));
-  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); toggle.focus(); } });
-  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  bindMenu();
 
   const themeBtn = $('#theme-toggle');
   const paint = () => {
@@ -91,13 +115,13 @@ export function observeReveals(root = document) {
 }
 
 function initProgress() {
-  const bar = $('.progress span');
-  if (!bar) return;
   let ticking = false;
   const update = () => {
+    ticking = false;
+    const bar = $('.progress span');       // looked up each time: the header (and this bar) is re-rendered when data arrives
+    if (!bar) return;
     const h = document.documentElement.scrollHeight - innerHeight;
     bar.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
-    ticking = false;
   };
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   update();
@@ -171,6 +195,7 @@ export async function bootPage({ home = false } = {}) {
   let booted = false, started = false;
   const paint = () => {
     renderHeader(state.profile, state.settings, home);
+    if (started) dispatchEvent(new Event('scroll'));   // repaint the progress bar in the fresh header
     renderFooter(state.profile, state.settings);
     applyBranding(state.settings, home);
     updatePersonSchema(state.profile);

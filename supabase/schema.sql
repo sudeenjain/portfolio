@@ -139,10 +139,11 @@ create table if not exists public.projects (
   live_url    text check (live_url   is null or live_url   ~* '^https?://'),
   github_url  text check (github_url is null or github_url ~* '^https?://'),
   status      text not null default 'completed' check (status in ('completed', 'in-progress', 'archived')),
+  project_type text not null default 'own' check (project_type in ('own', 'client')),   -- own project or client work (badge on the site)
   featured    boolean not null default false,
   published   boolean not null default true,
   sort_order  integer not null default 0,
-  project_date date,
+  project_date date,                                                                    -- completion date (start date while in progress): the site orders newest first by this
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );

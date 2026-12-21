@@ -1,4 +1,5 @@
 // Generic list + add/edit/delete + drag-reorder + quick toggles for one table.
+import { recent } from '../../js/lib/data.js';
 import { icon } from '../../js/lib/icons.js';
 import { debounce, esc, initials, safeUrl } from '../../js/lib/ui.js';
 import { sb, ok } from './supa.js';
@@ -49,6 +50,7 @@ export async function mountCrud(el, cfg) {
   async function load() {
     try {
       items = ok(await sb.from(cfg.table).select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }));
+      if (cfg.recentOrder) items = recent(cfg.table, items);        // same order as the public site: newest first
       render();
     } catch (e) { rowsEl.innerHTML = `<div class="error-box" role="alert"><span>${esc(e.message)}</span></div>`; }
   }

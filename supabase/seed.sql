@@ -52,7 +52,7 @@ From training deep learning models to deploying cloud-native applications, I thr
   ('resume_label', 'Download resume', 'Resume button label', 'Contact & footer', 'text', '', 230),
   ('footer_text', '© {year} Sudeen Jain H R. All rights reserved.', 'Footer text', 'Contact & footer', 'text', '{year} becomes the current year.', 240),
   ('seo_title', 'Sudeen Jain H R | AI/ML Engineer & Python Developer', 'Home page title', 'SEO', 'text', 'Aim for 30–60 characters.', 250),
-  ('seo_description', 'Portfolio of Sudeen Jain H R, an AI/ML engineering student at Srinivas University: machine learning projects, Python development, cloud computing, internships, certifications and Credly badges.', 'Home page description', 'SEO', 'textarea', 'Aim for 70–160 characters.', 260),
+  ('seo_description', 'Portfolio of Sudeen Jain H R, an AI/ML engineering student: machine learning and Python projects, cloud computing, internships, certificates and badges.', 'Home page description', 'SEO', 'textarea', 'Aim for 70–160 characters.', 260),
   ('landing_projects_count', '8', 'Projects in the landing-page carousel', 'Landing page', 'number', '3 to 12. A looping carousel of your most recent projects.', 270),
   ('intro_enabled', 'true', 'Logo intro animation', 'Landing page', 'toggle', 'On (default): the logo draws itself and flies into the header, once per visit. Off: no intro.', 272),
   ('landing_featured_first', 'false', 'Featured items first on the landing page', 'Landing page', 'toggle', 'Off (default): the landing page shows the most recent items. On: items marked Featured come first.', 275),
@@ -154,6 +154,9 @@ A live face scanner asks the user to align their face and blink; attendance is r
   ('portfolio-website', 'Portfolio Website', 'An earlier version of this personal portfolio site, showcasing projects, certifications, and skills.', 'Static website built using responsive CSS grids, CSS custom variables, and basic interactive JS.', array['HTML', 'CSS', 'JavaScript']::text[], 'Web App', '/assets/projects/portfolio-website.webp', 'https://sudeenjain.github.io/portfolio/', 'https://github.com/sudeenjain/portfolio', 'completed', false, true, 200),
   ('amazon-bestseller-recommender', 'Amazon Bestseller Recommender', 'A machine learning model that analyzes Amazon bestseller data to recommend similar high-performing products.', 'Performs exploratory data analysis on 10,000+ items and classifies them using random forests.', array['Python', 'Machine Learning', 'Data Analysis']::text[], 'AI / ML', '/assets/projects/amazon-bestseller-recommender.webp', 'https://ibm-mini-project.vercel.app/', 'https://github.com/sudeenjain/Amazon-Bestseller-Recommender', 'completed', false, true, 220),
   ('ai-dictionary', 'AI Dictionary', 'An AI-powered dictionary tool offering smart word definitions, usage examples, and contextual understanding.', 'Interfaces with web APIs, processes NLP parameters, and parses dictionary definitions.', array['AI', 'NLP', 'JavaScript']::text[], 'AI / ML', '/assets/projects/ai-dictionary.webp', null, 'https://github.com/sudeenjain/AI_dictonary', 'completed', false, true, 230);
+
+-- client work (shown with a "Client project" badge)
+update public.projects set project_type = 'client' where slug in ('abhimo-technologies', 'realindua', 'perks-properties', 'all-in-one-technology-caltronics', 'mahalaxmi-industrial-association', 'chinmaya-school-mangalore', 'kushal-industries-association');
 
 -- certificates
 insert into public.certificates (title, issuer, category, image_url, credential_url, description, featured, published, sort_order) values

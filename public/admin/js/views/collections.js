@@ -7,17 +7,19 @@ const common = (nounFolder) => ({ folder: nounFolder });
 export const projects = {
   recentOrder: true,
   table: 'projects', title: 'Projects', noun: 'project', subtitle: 'New projects appear first. Feature 3 to 6 to control the landing page.', hasFeatured: true,
-  thumb: (r) => r.cover_url, rowTitle: (r) => r.title, rowSub: (r) => `${r.category} · ${(r.tech || []).slice(0, 4).join(', ')}`,
+  thumb: (r) => r.cover_url, rowTitle: (r) => r.title, rowSub: (r) => [r.project_type === 'client' ? 'Client' : 'Own', r.status === 'in-progress' ? 'In progress' : r.status === 'archived' ? 'Archived' : 'Completed', fmtDate(r.project_date, 'month'), r.category].filter(Boolean).join(' · '),
+  tags: (r) => (r.project_date ? [] : ['<span class="chip" title="Without a date, the day it was added is used for ordering">No date</span>']),
   search: (r) => [r.title, r.summary, r.category, ...(r.tech || [])].join(' '), imageKeys: ['cover_url', 'gallery'],
   fields: [
     { key: 'title', label: 'Title', type: 'text', required: true, max: 160 },
     { key: 'slug', label: 'Slug (URL id)', type: 'slug', required: true, max: 100, help: 'Used in links like /projects/?v=my-project' },
     { key: 'category', label: 'Category', type: 'text', required: true, max: 60, help: 'e.g. AI / ML, Web App, Client Work' },
+    { key: 'project_type', label: 'Project type', type: 'select', options: [['own', 'Own project'], ['client', 'Client project']], help: 'Shown as a badge on the site.' },
     { key: 'status', label: 'Status', type: 'select', options: [['completed', 'Completed'], ['in-progress', 'In progress'], ['archived', 'Archived']] },
     { key: 'summary', label: 'Short description', type: 'textarea', required: true, max: 500, help: 'Shown on cards.' },
     { key: 'description', label: 'Long description', type: 'textarea', max: 20000, help: 'Blank line = new paragraph. Lines starting with "- " make a list. **bold** works.' },
     { key: 'tech', label: 'Tech stack', type: 'tags', help: 'Comma separated, e.g. Python, OpenCV' },
-    { key: 'project_date', label: 'Project date', type: 'date' },
+    { key: 'project_date', label: 'Project date', type: 'date', help: 'Completion date (start date while in progress). The site lists newest first by this date.' },
     { key: 'live_url', label: 'Live URL', type: 'url' },
     { key: 'github_url', label: 'GitHub URL', type: 'url' },
     { key: 'cover_url', label: 'Cover image', type: 'image', ...common('projects'), maxDim: 1600 },
@@ -25,14 +27,14 @@ export const projects = {
     { key: 'featured', label: 'Show on landing page (featured)', type: 'toggle' },
     { key: 'published', label: 'Published (visible on the site)', type: 'toggle' },
   ],
-  defaults: { published: true, status: 'completed', category: 'AI / ML' },
+  defaults: { published: true, status: 'completed', project_type: 'own', category: 'AI / ML' },
 };
 
 export const certificates = {
   recentOrder: true,
   table: 'certificates', title: 'Certificates', noun: 'certificate', subtitle: 'Newest additions come first. Drag to reorder.', hasFeatured: true,
   thumb: (r) => r.image_url, rowTitle: (r) => r.title, rowSub: (r) => [r.issuer, fmtDate(r.issued_on, r.date_precision)].filter(Boolean).join(' · '),
-  tags: (r) => [`<span class="chip">${r.category.replace(/</g, '&lt;')}</span>`], search: (r) => [r.title, r.issuer, r.category].join(' '), imageKeys: ['image_url'],
+  tags: (r) => [`<span class="chip">${r.category.replace(/</g, '&lt;')}</span>`, ...(r.issued_on ? [] : ['<span class="chip" title="Without a date, the day it was added is used for ordering">No date</span>'])], search: (r) => [r.title, r.issuer, r.category].join(' '), imageKeys: ['image_url'],
   fields: [
     { key: 'title', label: 'Title', type: 'text', required: true, max: 200 },
     { key: 'issuer', label: 'Issuer', type: 'text', required: true, max: 120 },
@@ -52,6 +54,7 @@ export const badges = {
   recentOrder: true,
   table: 'badges', title: 'Badges', noun: 'badge', subtitle: 'Credly and other digital badges. The landing page shows the first few in your order.',
   thumb: (r) => r.image_url, rowTitle: (r) => r.name, rowSub: (r) => [r.issuer, fmtDate(r.issued_on, r.date_precision)].filter(Boolean).join(' · '),
+  tags: (r) => (r.issued_on ? [] : ['<span class="chip" title="Without a date, the day it was added is used for ordering">No date</span>']),
   search: (r) => [r.name, r.issuer, ...(r.skills || [])].join(' '), imageKeys: ['image_url'],
   fields: [
     { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },

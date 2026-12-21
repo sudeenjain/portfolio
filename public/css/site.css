@@ -9,6 +9,7 @@
   --bg: #f6f5f1; --surface: #ffffff; --surface-2: #efede7; --text: #0b0d12; --muted: #565b66; --line: #dedbd2;
   --accent: #0a7a56; --accent-strong: #075f43; --accent-ink: #ffffff; --accent-soft: rgb(10 122 86 / .1);
   --danger: #b42318; --ok: #0a7a56;
+  --info: #1d4ed8; --info-soft: rgb(29 78 216 / .1); --warn: #92400e; --warn-soft: rgb(217 119 6 / .14);
   --shadow: 0 1px 2px rgb(11 13 18 / .05), 0 8px 24px -12px rgb(11 13 18 / .18);
   --shadow-lg: 0 24px 60px -20px rgb(11 13 18 / .35);
   --radius: 16px; --radius-sm: 10px;
@@ -20,6 +21,7 @@
   --bg: #0b0d12; --surface: #12151c; --surface-2: #181c25; --text: #f4f4f0; --muted: #a3a8b5; --line: #242938;
   --accent: #3ddc97; --accent-strong: #6ee7b0; --accent-ink: #04130c; --accent-soft: rgb(61 220 151 / .12);
   --danger: #ff8a80; --ok: #3ddc97;
+  --info: #8ab4ff; --info-soft: rgb(138 180 255 / .14); --warn: #f6c15d; --warn-soft: rgb(246 193 93 / .14);
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .6);
   --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / .8);
   color-scheme: dark;
@@ -27,7 +29,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.65 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.65 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; overflow-x: clip; }  /* clip (not hidden): hidden turns body into a scroll container the moment html is scroll-locked, which un-sticks the header */
 img, svg { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; }
@@ -64,7 +66,8 @@ button { cursor: pointer; }
 .nav-scrim { position: fixed; inset: var(--header-h) 0 0 0; z-index: 49; background: rgb(5 7 12 / .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: fade .25s ease; }
 .nav-scrim[hidden] { display: none; }
 @keyframes fade { from { opacity: 0; } }
-html.nav-open { overflow: hidden; }
+html.nav-open { overflow: hidden; overscroll-behavior: none; }
+.nav-scrim { touch-action: none; }
 .header-actions { display: flex; gap: 6px; }
 .icon-btn { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s, transform .2s; }
 .icon-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
@@ -83,6 +86,17 @@ html.nav-open { overflow: hidden; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.5; }
 .chip-accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+/* project badges: type (client / own) + status (completed / in progress) */
+.chip-client { background: var(--info-soft); border-color: transparent; color: var(--info); }
+.chip-own { background: var(--surface-2); color: var(--text); }
+.chip-ok { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.chip-ok::before { content: '✓'; margin-right: 5px; font-weight: 700; }
+.chip-wip { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.chip-wip::before { content: ''; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.card-meta.badges { gap: 6px; }
+.card-meta.sub { font-size: .85rem; color: var(--muted); align-items: center; }
+.card-meta.sub .icon { display: inline; vertical-align: -2px; }
 
 /* ---------- sections ---------- */
 .section { padding-block: clamp(56px, 9vw, 104px); }

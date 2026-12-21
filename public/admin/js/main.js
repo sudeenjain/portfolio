@@ -83,11 +83,22 @@ function buildNav() {
   $('nav').innerHTML = Object.entries(ROUTES).map(([k, [label, ic]]) => `<a href="#/${k}" data-route="${k}">${icon(ic)} <span>${esc(label)}</span></a>`).join('');
 }
 
-const drawer = (open) => { $('sidebar').classList.toggle('open', open); $('scrim').hidden = !open; $('drawer-btn').setAttribute('aria-expanded', String(open)); };
-$('drawer-btn').addEventListener('click', () => drawer(true));
+const isDesktop = matchMedia('(min-width: 900px)');
+const drawer = (open, { restoreFocus = false } = {}) => {
+  const was = $('sidebar').classList.contains('open');
+  $('sidebar').classList.toggle('open', open); $('scrim').hidden = !open;
+  document.documentElement.classList.toggle('drawer-open', open);
+  $('drawer-btn').setAttribute('aria-expanded', String(open));
+  if (open && !was) $('nav').querySelector('a[aria-current]')?.focus({ preventScroll: true });   // keyboard / screen-reader users land inside the panel
+  if (!open && was && restoreFocus) $('drawer-btn').focus();
+};
+$('drawer-btn').addEventListener('click', () => drawer(!$('sidebar').classList.contains('open')));
 $('scrim').addEventListener('click', () => drawer(false));
-$('nav').addEventListener('click', () => drawer(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer(false); });
+$('nav').addEventListener('click', (e) => { if (e.target.closest('a')) drawer(false); });
+$('side-site').addEventListener('click', () => drawer(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sidebar').classList.contains('open')) drawer(false, { restoreFocus: true }); });
+isDesktop.addEventListener('change', (e) => { if (e.matches) drawer(false); });   // rotating to a wide screen must not leave the page locked
+addEventListener('pageshow', (e) => { if (e.persisted) drawer(false); });
 
 let routeSeq = 0;
 async function route() {
