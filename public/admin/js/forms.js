@@ -68,6 +68,7 @@ export function bindFields(root, defs) {
       prev.innerHTML = urls().map((u, i) => `<div class="item"><img src="${esc(safeUrl(u))}" alt="Gallery image ${i + 1}"><button class="rm" type="button" data-rm="${i}" aria-label="Remove image ${i + 1}">${icon('x', { size: 14 })}</button></div>`).join('');
     };
     prev.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const a = urls(); a.splice(+b.dataset.rm, 1); box.dataset.urls = JSON.stringify(a); paint(); });
+    box.addEventListener('refresh', paint);
     box.querySelector('[data-upload]').onclick = () => file.click();
     file.onchange = async () => {
       const a = urls();
@@ -84,10 +85,50 @@ export function bindFields(root, defs) {
       box.appendChild(r);
     };
     JSON.parse(box.dataset.items).forEach(add);
+    box.addEventListener('refresh', () => { box.replaceChildren(); JSON.parse(box.dataset.items).forEach((x) => add(x)); });
     box.parentElement.querySelector('[data-add-social]').onclick = () => add();
   });
   const title = root.querySelector('[name=title]'), slug = root.querySelector('[name=slug]');
   if (title && slug) { let touched = !!slug.value; slug.addEventListener('input', () => { touched = true; }); title.addEventListener('input', () => { if (!touched) slug.value = slugify(title.value); }); }
+}
+
+/** The form's current values exactly as typed, with no validation (used for drafts). */
+export function looseValues(root, defs) {
+  const values = {};
+  for (const d of defs) {
+    const wrap = root.querySelector(`.fld[data-key="${d.key}"]`);
+    if (!wrap) continue;
+    switch (d.type) {
+      case 'toggle': values[d.key] = wrap.querySelector('input').checked; break;
+      case 'tags': values[d.key] = wrap.querySelector('input').value.split(',').map((x) => x.trim()).filter(Boolean); break;
+      case 'gallery': values[d.key] = JSON.parse(wrap.querySelector('[data-gallery]').dataset.urls); break;
+      case 'socials': values[d.key] = [...wrap.querySelectorAll('.rep-row')].map((r) => ({ label: r.querySelector('[data-l]').value, url: r.querySelector('[data-u]').value })); break;
+      case 'date': values[d.key] = wrap.querySelector('input[type=date]').value || null; if (d.precisionKey) values[d.precisionKey] = wrap.querySelector('select').value; break;
+      default: values[d.key] = wrap.querySelector('input, textarea, select').value;
+    }
+  }
+  return values;
+}
+
+/** Puts values produced by looseValues() back into a bound form. */
+export function applyValues(root, defs, values) {
+  for (const d of defs) {
+    const wrap = root.querySelector(`.fld[data-key="${d.key}"]`);
+    if (!wrap || !(d.key in values)) continue;
+    const v = values[d.key];
+    switch (d.type) {
+      case 'toggle': wrap.querySelector('input').checked = v === true || v === 'true'; break;
+      case 'tags': wrap.querySelector('input').value = (v || []).join(', '); break;
+      case 'gallery': { const box = wrap.querySelector('[data-gallery]'); box.dataset.urls = JSON.stringify(v || []); box.dispatchEvent(new Event('refresh')); break; }
+      case 'socials': { const box = wrap.querySelector('[data-socials]'); box.dataset.items = JSON.stringify(v || []); box.dispatchEvent(new Event('refresh')); break; }
+      case 'date': wrap.querySelector('input[type=date]').value = v || ''; if (d.precisionKey && values[d.precisionKey]) wrap.querySelector('select').value = values[d.precisionKey]; break;
+      default: {
+        const el = wrap.querySelector('input, textarea, select');
+        el.value = v ?? '';
+        if (d.type === 'image' || d.type === 'slug') el.dispatchEvent(new Event('input'));      // repaint the preview / stop slug auto-fill from overwriting it
+      }
+    }
+  }
 }
 
 const URL_RE = /^https?:\/\//i, ASSET_RE = /^(https?:\/\/|\/)/i;

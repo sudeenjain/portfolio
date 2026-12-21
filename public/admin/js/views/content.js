@@ -3,6 +3,7 @@ import { esc } from '../../../js/lib/ui.js';
 import { sb, ok } from '../supa.js';
 import { bindFields, readFields, renderField } from '../forms.js';
 import { busy, fail, toast } from '../ui.js';
+import { attachDraft } from '../drafts.js';
 
 const toDef = (r) => ({
   key: r.key, label: r.label || r.key, help: r.help,
@@ -27,6 +28,7 @@ export async function viewContent(el, { sections: only, title = 'Site content', 
   form.querySelectorAll('.fld.wide').forEach((w) => { w.style.gridColumn = '1 / -1'; });
   el.lastElementChild.replaceWith(form);
   bindFields(form, defs);
+  const draft = attachDraft(form, defs, `content:${only ? only.join('|') : 'all'}`);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const res = readFields(form, defs);
@@ -36,6 +38,7 @@ export async function viewContent(el, { sections: only, title = 'Site content', 
         const changed = rows.filter((r) => String(res.values[r.key]) !== r.value);
         await Promise.all(changed.map((r) => sb.from('site_settings').update({ value: String(res.values[r.key]) }).eq('key', r.key).then(ok)));
         changed.forEach((r) => { r.value = String(res.values[r.key]); });
+        draft.clear();
         toast(changed.length ? `Saved ${changed.length} change${changed.length > 1 ? 's' : ''}` : 'Nothing changed', 'ok');
       } catch (err) { fail(err, 'Save failed'); }
     });

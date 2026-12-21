@@ -181,3 +181,7 @@ dialog.modal.form-dialog { width: min(760px, calc(100vw - 16px)); }
 .queue small { color: var(--muted); white-space: nowrap; }
 @media (max-width: 479px) { .queue li { grid-template-columns: auto 1fr auto; } .queue li small { display: none; } }
 .img-field .actions .btn { display: inline-flex; align-items: center; gap: 8px; }
+
+/* automatic drafts */
+.draft-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); font-size: .9rem; font-weight: 600; }
+.draft-status { margin-right: auto; align-self: center; color: var(--muted); font-size: .82rem; }

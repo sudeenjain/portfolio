@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v9';
+const VERSION = 'admin-v10';
 const BASE = new URL('..', self.registration.scope).pathname.replace(/\/$/, '');
 const p = (x) => BASE + x;
 const SHELL = [
@@ -8,7 +8,7 @@ const SHELL = [
   '/js/lib/ui.js', '/js/lib/icons.js', '/admin/vendor/supabase.js', '/admin/vendor/chart.umd.js',
   '/admin/icons/icon-192.png', '/admin/icons/admin-logo.svg', '/assets/brand/logo.svg',
   '/fonts/inter-400.woff2', '/fonts/inter-600.woff2', '/fonts/inter-700.woff2',
-  '/admin/js/main.js', '/admin/js/forms.js', '/admin/js/supa.js', '/admin/js/auth.js', '/admin/js/ui.js', '/admin/js/upload.js', '/admin/js/crud.js', '/admin/js/pwa.js',
+  '/admin/js/main.js', '/admin/js/drafts.js', '/admin/js/forms.js', '/admin/js/supa.js', '/admin/js/auth.js', '/admin/js/ui.js', '/admin/js/upload.js', '/admin/js/crud.js', '/admin/js/pwa.js',
   '/admin/js/views/dashboard.js', '/admin/js/views/content.js', '/admin/js/views/profile.js', '/admin/js/views/messages.js',
   '/admin/js/views/settings.js', '/admin/js/views/seo.js', '/admin/js/views/vault.js', '/admin/js/views/collections.js',
 ].map(p);

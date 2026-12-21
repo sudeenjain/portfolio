@@ -4,6 +4,7 @@ import { icon } from '../../js/lib/icons.js';
 import { debounce, esc, initials, safeUrl } from '../../js/lib/ui.js';
 import { sb, ok } from './supa.js';
 import { bindFields, readFields, renderFields } from './forms.js';
+import { attachDraft, hasDraft } from './drafts.js';
 import { busy, confirmDialog, fail, makeSortable, openDialog, toast } from './ui.js';
 import { removeByUrl } from './upload.js';
 
@@ -17,11 +18,16 @@ export async function mountCrud(el, cfg) {
     <div class="rows" data-rows aria-busy="true"></div>`;
   const rowsEl = el.querySelector('[data-rows]'), hint = el.querySelector('[data-hint]');
 
+  const dkey = (r) => `crud:${cfg.table}:${r ? r.id : 'new'}`;
+  const addBtn = el.querySelector('[data-add]');
+  const paintAdd = () => { addBtn.innerHTML = `${icon('plus', { size: 18 })} ${hasDraft(dkey(null)) ? `Continue ${esc(cfg.noun)} draft` : `Add ${esc(cfg.noun)}`}`; };
+
   const row = (r) => {
     const thumb = cfg.thumb ? safeUrl(cfg.thumb(r)) : '';
     const tags = [
       r.published === false ? '<span class="chip">Draft</span>' : '',
       r.featured ? '<span class="chip chip-accent">Featured</span>' : '',
+      hasDraft(dkey(r)) ? '<span class="chip chip-wip" title="You have unsaved changes here. Open Edit to continue.">Unsaved changes</span>' : '',
       ...(cfg.tags ? cfg.tags(r) : []),
     ].join('');
     return `<div class="row-item" data-id="${esc(r.id)}">
@@ -79,6 +85,8 @@ export async function mountCrud(el, cfg) {
     const f = d.querySelector('form');
     f.querySelectorAll('.fld').forEach((w) => { const def = cfg.fields.find((x) => x.key === w.dataset.key); if (def && (def.wide || ['textarea', 'image', 'gallery', 'socials', 'tags'].includes(def.type))) w.style.gridColumn = '1 / -1'; });
     bindFields(f, cfg.fields);
+    const draft = attachDraft(f, cfg.fields, dkey(existing));       // restores an unsaved draft and keeps saving while you type
+    d.addEventListener('close', () => { draft.flush(); render(); paintAdd(); });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const res = readFields(f, cfg.fields);
@@ -92,13 +100,14 @@ export async function mountCrud(el, cfg) {
             const saved = ok(await sb.from(cfg.table).update(res.values).eq('id', existing.id).select().single());
             Object.assign(existing, saved);
           }
-          d.close(); render(); toast('Saved', 'ok');
+          draft.clear(); d.close(); render(); toast('Saved', 'ok');
         } catch (err) { fail(/duplicate|unique/i.test(err.message) ? new Error('That slug is already used. Choose another.') : err, 'Save failed'); }
       });
     });
   }
 
-  el.querySelector('[data-add]').onclick = () => form(null);
+  paintAdd();
+  addBtn.onclick = () => form(null);
   el.querySelector('[data-q]').addEventListener('input', debounce((e) => { query = e.target.value.trim(); render(); }, 150));
   rowsEl.addEventListener('click', async (e) => {
     const item = e.target.closest('.row-item');

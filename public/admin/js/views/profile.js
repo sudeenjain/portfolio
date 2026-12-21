@@ -1,6 +1,7 @@
 import { sb, ok } from '../supa.js';
 import { bindFields, readFields, renderFields } from '../forms.js';
 import { busy, fail, toast } from '../ui.js';
+import { attachDraft } from '../drafts.js';
 import { mountCrud } from '../crud.js';
 import { skills } from './collections.js';
 
@@ -26,12 +27,13 @@ export async function viewProfile(el) {
   form.querySelectorAll('.fld').forEach((w) => { if (['bio', 'photo_url', 'resume_url', 'socials'].includes(w.dataset.key)) w.style.gridColumn = '1 / -1'; });
   el.querySelector('[data-p]').replaceWith(form);
   bindFields(form, FIELDS);
+  const draft = attachDraft(form, FIELDS, 'profile');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const res = readFields(form, FIELDS);
     if (res.errors) return;
     await busy(form.querySelector('[type=submit]'), async () => {
-      try { ok(await sb.from('profile').update(res.values).eq('id', 1)); toast('Profile saved', 'ok'); } catch (err) { fail(err, 'Save failed'); }
+      try { ok(await sb.from('profile').update(res.values).eq('id', 1)); draft.clear(); toast('Profile saved', 'ok'); } catch (err) { fail(err, 'Save failed'); }
     });
   });
   const skillsBox = el.querySelector('[data-skills]');
