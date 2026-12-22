@@ -60,15 +60,27 @@ export function badgeCard(b, { eager = false } = {}) {
     ${hit(b.id, b.name)}</article>`;
 }
 
+/** Short plain-text preview for cards: the first sentence(s), at most `max` characters, cut at a word end. The full text stays in the popup. */
+const excerpt = (text, max = 150) => {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return { short: t, more: false };
+  const cut = t.slice(0, max);
+  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  const out = stop >= 60 ? cut.slice(0, stop + 1) : cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:–-]+$/, '') + '…';
+  return { short: out, more: true };
+};
+
 export function experienceItem(e) {
   const period = fmtPeriod(e);
+  const { short, more } = excerpt(e.description);
   return `<div class="tl-item reveal"><article class="card tl-card">
     <div>
       <p class="tl-period">${esc(period)}${e.status && e.status !== 'Completed' ? ` · ${esc(e.status)}` : ''}</p>
       <h3>${esc(e.role)}</h3>
       <div class="card-meta"><span>${esc(e.company)}</span>${e.location ? `<span>· ${esc(e.location)}</span>` : ''}</div>
-      <p>${esc(e.description)}</p>
+      ${short ? `<p class="tl-summary">${esc(short)}</p>` : ''}
       ${techChips(e.tech, 6)}
+      ${more || e.description ? '<span class="tl-more" aria-hidden="true">View details →</span>' : ''}
     </div>
     ${hit(e.id, e.role)}</article></div>`;
 }

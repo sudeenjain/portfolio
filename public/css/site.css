@@ -176,6 +176,8 @@ html.nav-open { overflow: hidden; overscroll-behavior: none; }
 .tl-card h3 { font-size: 1.15rem; }
 .tl-period { color: var(--accent); font-weight: 600; font-size: .88rem; }
 .tl-card p { margin: 0; color: var(--muted); }
+.tl-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tl-more { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: 600; font-size: .9rem; }
 
 /* ---------- listing pages ---------- */
 .page-head { padding-block: clamp(36px, 6vw, 72px) 8px; }
