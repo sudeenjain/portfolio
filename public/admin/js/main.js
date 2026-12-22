@@ -2,7 +2,7 @@ import { icon } from '../../js/lib/icons.js';
 import { esc } from '../../js/lib/ui.js';
 import { withBase } from '../../js/config.js';
 import { isAdmin, lockRemaining, signIn, signOut } from './auth.js';
-import { initInstallButton, refreshApp, registerServiceWorker } from './pwa.js';
+import { diagnose, initInstallButton, refreshApp, registerServiceWorker } from './pwa.js';
 import { ok, sb } from './supa.js';
 import { busy, fail, toast } from './ui.js';
 
@@ -127,6 +127,11 @@ async function route() {
     fail(stale ? new Error('The admin has just been updated. Tap "Refresh app" to load the new version.') : e, 'Could not open this page');
     holder.innerHTML = `<div class="error-box" role="alert"><span>${esc(stale ? 'The admin has just been updated, so some files are out of date.' : e.message)}</span>${stale ? '<button class="btn btn-primary btn-sm" type="button" data-refresh>Refresh app</button>' : ''}</div>`;
     holder.querySelector('[data-refresh]')?.addEventListener('click', refreshApp);
+    if (stale) {
+      const diag = document.createElement('p'); diag.className = 'muted'; diag.setAttribute('role', 'status'); diag.textContent = 'Checking the files on the server…';
+      holder.append(diag);
+      diagnose().then((t) => { diag.textContent = t + `  (Technical detail: ${e.message})`; });
+    }
   }
 }
 window.addEventListener('hashchange', route);
