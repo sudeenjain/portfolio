@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v10';
+const VERSION = 'admin-v11';
 const BASE = new URL('..', self.registration.scope).pathname.replace(/\/$/, '');
 const p = (x) => BASE + x;
 const SHELL = [
@@ -14,7 +14,9 @@ const SHELL = [
 ].map(p);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's HTTP cache so every file of the new version is fresh (no old/new mix). One missing file must not
+  // block the whole update, so failures are tolerated here and such a file is simply fetched on demand later.
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -33,7 +35,7 @@ self.addEventListener('fetch', (e) => {
   // stale-while-revalidate for shell files so updates arrive on the next open
   e.respondWith(caches.open(VERSION).then(async (cache) => {
     const hit = await cache.match(req);
-    const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
     return hit || net;
   }));
 });

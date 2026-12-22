@@ -41,7 +41,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
-.container { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
+.container { width: 100%; max-width: clamp(1120px, 78vw, 1480px); margin-inline: auto; padding-inline: 20px; }   /* 1120px up to ~1440px screens, then grows to 1480px so wide monitors do not get huge empty sides */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; }
 .skip-link:focus { top: 12px; color: var(--accent-ink); }
@@ -293,7 +293,7 @@ html.modal-open { overflow: hidden; }
   .nav-toggle { display: none; }
   .brand span { max-width: none; }
   .hero-grid { grid-template-columns: 1.25fr .75fr; gap: 64px; }
-  .portrait { justify-self: end; width: 100%; max-width: 360px; }
+  .portrait { justify-self: end; width: 100%; max-width: clamp(360px, 27vw, 480px); }
   .cards { grid-template-columns: repeat(3, 1fr); }
   .cards-badges { grid-template-columns: repeat(5, 1fr); }
   .skill-groups { grid-template-columns: repeat(2, 1fr); }

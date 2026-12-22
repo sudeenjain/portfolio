@@ -2,7 +2,7 @@ import { icon } from '../../js/lib/icons.js';
 import { esc } from '../../js/lib/ui.js';
 import { withBase } from '../../js/config.js';
 import { isAdmin, lockRemaining, signIn, signOut } from './auth.js';
-import { initInstallButton, registerServiceWorker } from './pwa.js';
+import { initInstallButton, refreshApp, registerServiceWorker } from './pwa.js';
 import { ok, sb } from './supa.js';
 import { busy, fail, toast } from './ui.js';
 
@@ -123,7 +123,10 @@ async function route() {
     view.focus({ preventScroll: true }); scrollTo(0, 0);
   } catch (e) {
     if (seq !== routeSeq) return;
-    fail(e, 'Could not open this page'); holder.innerHTML = `<div class="error-box" role="alert"><span>${esc(e.message)}</span></div>`;
+    const stale = /dynamically imported module|does not provide an export|importing a module script failed/i.test(e.message || '');
+    fail(stale ? new Error('The admin has just been updated. Tap "Refresh app" to load the new version.') : e, 'Could not open this page');
+    holder.innerHTML = `<div class="error-box" role="alert"><span>${esc(stale ? 'The admin has just been updated, so some files are out of date.' : e.message)}</span>${stale ? '<button class="btn btn-primary btn-sm" type="button" data-refresh>Refresh app</button>' : ''}</div>`;
+    holder.querySelector('[data-refresh]')?.addEventListener('click', refreshApp);
   }
 }
 window.addEventListener('hashchange', route);

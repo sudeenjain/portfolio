@@ -10,7 +10,20 @@ const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; window.dispatchEvent(new Event('sj-install-ready')); });
 
 export function registerServiceWorker() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(withBase('/admin/sw.js'), { scope: withBase('/admin/') }).catch(() => { /* optional */ });
+  if (!('serviceWorker' in navigator)) return;
+  // When a new version takes over a page that is already open, reload once so old and new script files never run together
+  // (that mix is what shows "Failed to fetch dynamically imported module"). Typed form data is kept by the automatic drafts.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register(withBase('/admin/sw.js'), { scope: withBase('/admin/') }).catch(() => { /* optional */ });
+}
+
+/** Last-resort repair: forget the cached copy of the admin and load everything fresh. */
+export async function refreshApp() {
+  try { (await navigator.serviceWorker?.getRegistrations?.() || []).forEach((r) => r.unregister()); } catch (e) { /* ignore */ }
+  try { await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch (e) { /* ignore */ }
+  location.reload();
 }
 
 /** Call after a successful login. Shows the button only when installing is possible and not yet done. */
