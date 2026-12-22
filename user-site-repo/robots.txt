@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /portfolio/admin/
+Disallow: /portfolio/admin
+
+Sitemap: https://sudeenjain.github.io/portfolio/sitemap.xml
