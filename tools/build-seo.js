@@ -57,6 +57,12 @@ function stamp(dir) {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.cpSync(SRC, OUT, { recursive: true });
   stamp(OUT);
+  // Every deploy gets a new admin service-worker version, so installed copies of the admin always see "sw.js changed" and update themselves.
+  const swPath = path.join(OUT, 'admin', 'sw.js');
+  if (fs.existsSync(swPath)) {
+    const build = (process.env.GITHUB_SHA || '').slice(0, 10) || Date.now().toString(36);
+    fs.writeFileSync(swPath, fs.readFileSync(swPath, 'utf8').replace(/const VERSION = '[^']*';/, `const VERSION = 'admin-${build}';`));
+  }
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
   try {

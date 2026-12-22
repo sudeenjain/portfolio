@@ -11,12 +11,24 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); defe
 
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  // When a new version takes over a page that is already open, reload once so old and new script files never run together
-  // (that mix is what shows "Failed to fetch dynamically imported module"). Typed form data is kept by the automatic drafts.
+  // A new version takes over an open page: reload once so old and new script files never run together. If a dialog is open
+  // (you are typing), wait until it is closed; the automatic drafts keep anything typed anyway.
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
-  navigator.serviceWorker.register(withBase('/admin/sw.js'), { scope: withBase('/admin/') }).catch(() => { /* optional */ });
+  const reloadWhenIdle = () => {
+    if (reloaded) return;
+    if (document.querySelector('dialog[open]')) { setTimeout(reloadWhenIdle, 3000); return; }
+    reloaded = true; location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadWhenIdle(); });
+  navigator.serviceWorker.register(withBase('/admin/sw.js'), { scope: withBase('/admin/'), updateViaCache: 'none' }).then((reg) => {
+    // Browsers only look for a new version when the admin is opened (or about once a day). Look again whenever you come back to
+    // the tab and every 15 minutes, so a copy left open, or an installed app, picks up updates by itself.
+    const check = () => reg.update().catch(() => { /* offline */ });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    addEventListener('online', check);
+    setInterval(check, 15 * 60 * 1000);
+  }).catch(() => { /* optional */ });
 }
 
 /** Last-resort repair: forget the cached copy of the admin and load everything fresh. */
