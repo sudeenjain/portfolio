@@ -1,0 +1,20 @@
+/* Report blocks shared by the admin and the public /report/ page. Tokens come from site.css, panels/scores from admin.css. */
+.report-wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
+.report-stack { display: grid; gap: 16px; }
+.report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0; }
+.report-meta dt { color: var(--muted); font-size: .82rem; }
+.report-meta dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.cat-grid meter { width: 100%; height: 10px; }
+.score.none { border-color: var(--line); color: var(--muted); }
+.check-list li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.check-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.check-list .unavailable, .check-list .info { color: var(--muted); }
+.tag { flex: none; width: 92px; font-weight: 700; font-size: .82rem; }
+.fix { display: block; margin-top: 2px; color: var(--muted); }
+.report-wrap .panel h2, .report-stack .panel h2 { margin-bottom: 8px; }
+.table-scroll { overflow-x: auto; }
+.delta-up { color: var(--ok); font-weight: 700; } .delta-down { color: var(--danger); font-weight: 700; }
+@media (max-width: 479px) { .check-list li { flex-direction: column; gap: 2px; } }
+.table-scroll .table td { overflow-wrap: normal; }
+.table-scroll .table td:nth-child(2) { min-width: 104px; }

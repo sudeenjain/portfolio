@@ -65,7 +65,7 @@ export function initInstallButton(btn) {
 /** Looks at the files on the server and says which ones are missing or still an old version (shown on the error screen). */
 export async function diagnose() {
   const FILES = ['/admin/js/main.js', '/admin/js/drafts.js', '/admin/js/forms.js', '/admin/js/crud.js', '/admin/js/ui.js', '/admin/js/supa.js', '/admin/js/upload.js', '/admin/js/pwa.js',
-    ...['collections', 'content', 'dashboard', 'messages', 'profile', 'seo', 'settings', 'vault'].map((v) => `/admin/js/views/${v}.js`),
+    ...['clients', 'client-overview', 'collections', 'content', 'dashboard', 'messages', 'profile', 'seo', 'settings', 'vault'].map((v) => `/admin/js/views/${v}.js`),
     '/js/lib/data.js', '/js/lib/api.js', '/js/lib/ui.js', '/js/lib/icons.js', '/js/config.js', '/admin/css/admin.css', '/css/site.css'];
   // [file, text it must contain if it is the current version]
   const MUST = { '/admin/js/forms.js': 'looseValues', '/admin/js/crud.js': './drafts.js', '/js/lib/ui.js': 'fmtPeriod', '/admin/js/views/collections.js': 'project_type', '/admin/js/pwa.js': 'refreshApp' };

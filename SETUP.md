@@ -235,3 +235,76 @@ On the home page the SJ tile outline draws itself, the monogram is pen-drawn and
 - Switch it off from Admin > Landing page > "Logo intro animation" (re-run `seed.sql` once to create the toggle). Visitors then skip it from their next visit on.
 - Skipped automatically when the visitor prefers reduced motion. Pressing Esc also ends it.
 - Code: `public/js/lib/intro.js`, the intro block in `public/css/home.css`, and the gate in `public/js/theme-init.js`. No inline styles or scripts, so the CSP is unchanged.
+
+---
+
+## 9. Client SEO management (admin → Clients)
+
+### 9.1 Database migration
+Supabase Dashboard → **SQL Editor** → New query → paste all of `supabase/client-seo.sql` → **Run**.
+Run it after `schema.sql` (which you already have). It only adds `clients`, `client_websites`, `seo_reports`, `seo_checks`,
+`seo_report_shares`, the view `seo_latest` and three functions. No existing table, record or policy changes. Safe to re-run.
+
+Check afterwards (every `rowsecurity` must be true):
+
+```sql
+select tablename, rowsecurity from pg_tables where schemaname = 'public'
+and tablename in ('clients','client_websites','seo_reports','seo_checks','seo_report_shares');
+```
+
+### 9.2 Netlify environment variables
+Site configuration → Environment variables, then redeploy.
+
+| Variable | Needed | Value |
+|---|---|---|
+| `SUPABASE_URL` | yes | same as in `public/js/config.js` |
+| `SUPABASE_ANON_KEY` | yes | the publishable key from `public/js/config.js` (public value; don't mark it secret). **Never** the service_role key |
+| `PAGESPEED_API_KEY` | for performance | Google Cloud Console → enable **PageSpeed Insights API** → Credentials → API key; restrict it to that API. Mark it secret |
+| `ALLOWED_ORIGINS` | only if the admin is not on this Netlify site | e.g. `https://sudeenjain.github.io` (origin only, no path; comma separated) |
+
+Without the PageSpeed key, performance shows as *Not available* and the score uses the other two categories.
+
+### 9.3 Deploy
+The scanner is a Netlify function, so it needs a Netlify deployment (§2): push to Git and let Netlify build
+(it installs `cheerio` and `fast-xml-parser` itself). **GitHub Pages cannot run functions.** If you keep using the admin on
+GitHub Pages, deploy the same repo to Netlify too, set `SCANNER_URL` in `public/js/config.js` to that Netlify origin,
+set `ALLOWED_ORIGINS` as above, and push.
+
+### 9.4 Windows PowerShell
+Needs Node 20 or newer.
+
+```powershell
+cd path\to\new
+npm install
+npx playwright install chromium   # once, for the browser tests
+npm test                          # unit + database security + browser tests
+npm run build                     # writes dist\
+npm run dev                       # static preview on http://localhost:3000 (no scanner)
+
+# with the scanner, locally (http://localhost:8888/admin)
+$env:SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+$env:SUPABASE_ANON_KEY = "sb_publishable_..."
+$env:PAGESPEED_API_KEY = "your-key"    # optional
+npx netlify-cli dev
+```
+
+### 9.5 Using it
+Clients → Add client → Add website (tick **Approved for scanning**) → **Run SEO Check**. From a report: **Download PDF**, or
+**Share report** (optional expiry; revoke at any time). A link is shown only when created, because only its hash is stored.
+
+### 9.6 Scoring
+Pass = 100 %, warning = 50 %, fail = 0 % of a check's weight; performance uses the Lighthouse score (mobile weighted double).
+Overall = Technical 35 %, On-page 40 %, Performance 25 %, re-divided over the categories that could be measured.
+*Not available* checks are excluded. A page that cannot be loaded gets no score. Dashboard "needs attention" = under 80.
+
+### 9.7 Security and limits
+- The function accepts a website **id**, not a URL. It checks your sign-in with `is_admin()` and reads the URL under RLS.
+- Only the registered domain and its subdomains are scanned; redirects are re-validated; private, loopback, link-local and
+  reserved addresses are refused at connection time; only ports 80/443; time and size limits apply.
+- Link checking requests up to 30 internal and 15 external links. External ones may be any **public** host (status only).
+- A share link shows one report (client and website names, URL, results). No contacts, notes or other records.
+  Anyone who has the link can read it until it expires or you revoke it.
+- The scanner reads the server's HTML and does not run JavaScript, so content added by JavaScript is not seen
+  (your own **SEO health** page still checks your site's rendered pages).
+- PDF text uses Latin fonts: characters such as Kannada or ₹ print as `?`. The on-screen report shows them correctly.
+- One page per audit (the registered URL). The service worker never stores client data, reports or scanner responses.

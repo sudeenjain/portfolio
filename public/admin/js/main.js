@@ -20,6 +20,7 @@ const ROUTES = {
   profile: ['Profile & skills', 'user', () => import('./views/profile.js').then((m) => m.viewProfile)],
   messages: ['Messages', 'inbox', () => import('./views/messages.js').then((m) => (el) => m.viewMessages(el, { refreshBadge }))],
   vault: ['Private docs', 'lock', () => import('./views/vault.js').then((m) => m.viewVault)],
+  clients: ['Clients', 'briefcase', () => import('./views/clients.js').then((m) => m.viewClients)],
   seo: ['SEO health', 'activity', () => import('./views/seo.js').then((m) => m.viewSeo)],
   settings: ['Settings', 'settings', () => import('./views/settings.js').then((m) => m.viewSettings)],
 };

@@ -3,6 +3,7 @@ import { esc } from '../../../js/lib/ui.js';
 import { withBase } from '../../../js/config.js';
 import { sb, ok } from '../supa.js';
 import { fail, fmtDateTime, fmtNum } from '../ui.js';
+import { mountClientOverview } from './client-overview.js';
 
 let chartLib;
 const loadChart = () => chartLib ||= new Promise((resolve, reject) => {
@@ -23,6 +24,7 @@ export async function viewDashboard(el) {
   el.innerHTML = `<div class="view-head"><div><h1>Dashboard</h1><p>Content, visitors and messages at a glance.</p></div></div>
     <div class="grid-stats" data-stats aria-busy="true"></div>
     <div class="grid-stats" data-traffic></div>
+    <div class="view-head"><h2 class="flush">Client SEO</h2><a class="btn btn-ghost btn-sm" href="#/clients">Manage clients</a></div><div data-clients></div>
     <section class="panel mb"><div class="panel-head"><h2>Visits</h2><div class="seg" role="group" aria-label="Range">${[7, 30, 90].map((d) => `<button type="button" data-range="${d}" aria-pressed="${d === 30}">${d} days</button>`).join('')}</div></div><div class="chart-box"><canvas data-chart role="img" aria-label="Visitors and page views per day"></canvas></div></section>
     <div class="cols three"><section class="panel"><h2>Top pages</h2><div data-pages></div></section><section class="panel"><h2>Traffic sources</h2><div data-refs></div></section><section class="panel"><h2>Top countries</h2><div data-countries></div></section></div>
     <div class="cols three"><section class="panel"><h2>Devices</h2><div class="chart-box sm"><canvas data-devices role="img" aria-label="Device split"></canvas></div></section><section class="panel"><h2>Browsers</h2><div data-browsers></div></section><section class="panel"><h2>Most viewed projects</h2><div data-projects></div></section></div>
@@ -82,6 +84,7 @@ export async function viewDashboard(el) {
   }
   el.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => { range = +b.dataset.range; el.querySelectorAll('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadStats(); }));
   loadStats();
+  mountClientOverview($('[data-clients]'));
 
   /* ---- recent messages + SEO ---- */
   try {

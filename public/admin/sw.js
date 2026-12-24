@@ -1,6 +1,6 @@
 // Admin service worker. Scope: /admin/. App shell = cache-first (versioned); navigation = network-first with offline fallback.
 // Supabase (cross-origin) requests are never intercepted, so data is always fetched live.
-const VERSION = 'admin-v11';
+const VERSION = 'admin-v12';
 const BASE = new URL('..', self.registration.scope).pathname.replace(/\/$/, '');
 const p = (x) => BASE + x;
 const SHELL = [
@@ -11,6 +11,7 @@ const SHELL = [
   '/admin/js/main.js', '/admin/js/drafts.js', '/admin/js/forms.js', '/admin/js/supa.js', '/admin/js/auth.js', '/admin/js/ui.js', '/admin/js/upload.js', '/admin/js/crud.js', '/admin/js/pwa.js',
   '/admin/js/views/dashboard.js', '/admin/js/views/content.js', '/admin/js/views/profile.js', '/admin/js/views/messages.js',
   '/admin/js/views/settings.js', '/admin/js/views/seo.js', '/admin/js/views/vault.js', '/admin/js/views/collections.js',
+  '/admin/js/views/clients.js', '/admin/js/views/client-overview.js', '/css/report.css', '/js/lib/seo-score.js', '/js/lib/report-view.js', '/js/lib/report-pdf.js', '/js/vendor/jspdf.umd.min.js',
 ].map(p);
 
 self.addEventListener('install', (e) => {

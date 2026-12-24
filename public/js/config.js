@@ -9,6 +9,9 @@ export const CONFIG = {
   SITE_URL: 'https://sudeenjain.github.io/portfolio',
   // Set automatically by tools/build-seo.js when SITE_URL includes a subpath (e.g. '/portfolio').
   BASE_PATH: '',
+  // Origin of the Netlify site that runs the SEO scanner, e.g. 'https://my-site.netlify.app'. Leave empty when the admin
+  // itself is served by Netlify. Needed on GitHub Pages, which cannot run functions.
+  SCANNER_URL: '',
 };
 
 export const basePath = () => (CONFIG.BASE_PATH || '').replace(/\/+$/, '');

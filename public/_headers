@@ -10,6 +10,11 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://*.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
   Cache-Control: public, max-age=0, must-revalidate
 
+/report/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
 /assets/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /fonts/*

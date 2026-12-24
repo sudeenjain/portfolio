@@ -12,4 +12,5 @@ esbuild.buildSync({
   bundle: true, minify: true, format: 'esm', target: 'es2020', outfile: path.join(out, 'supabase.js'),
 });
 fs.copyFileSync(require.resolve('chart.js/dist/chart.umd.js'), path.join(out, 'chart.umd.js'));
+fs.copyFileSync(path.resolve(__dirname, '../node_modules/jspdf/dist/jspdf.umd.min.js'), path.resolve(__dirname, '../public/js/vendor/jspdf.umd.min.js'));
 console.log('vendor: wrote public/admin/vendor/supabase.js and chart.umd.js');
