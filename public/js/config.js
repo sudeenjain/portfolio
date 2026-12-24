@@ -11,7 +11,7 @@ export const CONFIG = {
   BASE_PATH: '',
   // Origin of the Netlify site that runs the SEO scanner, e.g. 'https://my-site.netlify.app'. Leave empty when the admin
   // itself is served by Netlify. Needed on GitHub Pages, which cannot run functions.
-  SCANNER_URL: '',
+  SCANNER_URL: 'https://sudeenjain.netlify.app',
 };
 
 export const basePath = () => (CONFIG.BASE_PATH || '').replace(/\/+$/, '');

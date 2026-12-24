@@ -17,7 +17,10 @@ exports.handler = async (event) => {
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
-  const { SUPABASE_URL, SUPABASE_ANON_KEY } = process.env;
+  const {
+  SUPABASE_URL = 'https://uvupqgbytsyaxtedlmto.supabase.co',
+  SUPABASE_ANON_KEY = 'sb_publishable_2mU75YRVju40bt645Mxt3Q_5H9_o3gF',
+} = process.env;
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return reply(500, { error: 'The scanner is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY in Netlify.' });
   const token = /^Bearer\s+([\w.-]+)$/.exec(event.headers.authorization || '')?.[1];
   if (!token) return reply(401, { error: 'Sign in first.' });
